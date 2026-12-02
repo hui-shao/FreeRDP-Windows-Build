@@ -103,15 +103,20 @@ if ($cache.CMAKE_BUILD_TYPE -ne 'Release' -or $cache.CMAKE_GENERATOR -ne 'Ninja'
 }
 $runtime = if ($Mode -eq 'static') { 'MultiThreaded' } else { 'MultiThreadedDLL' }
 if ($cache.CMAKE_MSVC_RUNTIME_LIBRARY -ne $runtime) { throw 'MSVC CRT configuration mismatch.' }
-$targetNames = @('sdl3-freerdp', 'FreeRDPBuildProbe')
+$targetNames = @(
+    'sdl3-freerdp', 'FreeRDPBuildProbe', 'FreeRDPBuildRdpdrLifecycle',
+    'TestFreeRDPCodec', 'TestSDLDisplayOffsets', 'TestClipboard', 'TestPrimitives',
+    'TestClient', 'TestCore', 'TestWinPRUtils'
+)
 if (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") {
     $targetNames += 'wfreerdp'
 }
 if ($Mode -ne 'static') { $targetNames += 'freerdp-webview-aad-helper' }
-# The full build compiles the official test executables, including WinPR tests.
-Invoke-Checked cmake @('--build', $paths.Build, '--parallel', '--verbose') "$($paths.Logs)/compile.log"
-Invoke-Checked cmake (@('--build', $paths.Build, '--target') + $targetNames) "$($paths.Logs)/required-targets.log"
-Invoke-Checked cmake @('--install', $paths.Build, '--prefix', $paths.Stage) "$($paths.Logs)/install.log"
+# Build the client targets and the test programs selected by verify.ps1.
+Invoke-Checked cmake (@('--build', $paths.Build, '--parallel', '--verbose', '--target') + $targetNames) "$($paths.Logs)/compile.log"
+foreach ($component in @('libraries', 'client')) {
+    Invoke-Checked cmake @('--install', $paths.Build, '--prefix', $paths.Stage, '--component', $component) "$($paths.Logs)/install-$component.log"
+}
 Assert-CleanSource $paths.Source $Commit
 
 $buildRepositoryCommit = & git -C $RepositoryRoot rev-parse HEAD

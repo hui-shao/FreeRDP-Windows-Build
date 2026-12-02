@@ -19,7 +19,7 @@ https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 Static distributions also include relink/ in the matching source ZIP. From
 that directory, use the x64 Native Tools prompt for the MSVC version and
 Windows SDK in build-info.json. Replace the corresponding .lib files under
-vcpkg-libs/ with ABI-compatible Release /MT builds, then run:
+vcpkg-libs/ with ABI-compatible Release /MT builds. Replay the link with these commands.
 
     link @sdl-freerdp.rsp
     link @wfreerdp.rsp
@@ -34,3 +34,11 @@ The Windows Visual C++ runtime files in the portable packages come from the
 Microsoft Visual Studio redistributable directory and are distributed under
 the corresponding Microsoft terms for distributable code. Codec patent
 licensing can depend on jurisdiction, distribution and use.
+
+OpenH264 in these packages is compiled from Cisco's source. The patent
+royalty arrangement for Cisco-distributed binaries follows the conditions
+described in the OpenH264 FAQ.
+https://www.openh264.org/faq.html
+
+Microsoft publishes the Visual Studio redistributable file list and terms.
+https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution

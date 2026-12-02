@@ -1,4 +1,13 @@
 # Included only by project(FreeRDP). Keep the upstream checkout immutable.
+if(NOT BUILD_SHARED_LIBS)
+  find_package(libjpeg-turbo CONFIG REQUIRED)
+  if(NOT TARGET libjpeg-turbo::jpeg AND TARGET libjpeg-turbo::jpeg-static)
+    # WinPR looks for the shared target even when the port is static.
+    add_library(libjpeg-turbo::jpeg INTERFACE IMPORTED GLOBAL)
+    target_link_libraries(libjpeg-turbo::jpeg INTERFACE libjpeg-turbo::jpeg-static)
+  endif()
+endif()
+
 function(add_distribution_checks)
   if(NOT WIN32 OR NOT CMAKE_C_COMPILER_ID STREQUAL "MSVC" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "This distribution requires Windows x64 and the Microsoft C compiler.")
@@ -48,6 +57,11 @@ function(add_distribution_checks)
   endif()
   if(EXISTS "${PROJECT_SOURCE_DIR}/client/Windows/cli/CMakeLists.txt" AND NOT TARGET wfreerdp)
     message(FATAL_ERROR "FreeRDP has Windows client sources but did not create the target.")
+  endif()
+  if(BUILD_SHARED_LIBS AND TARGET wfreerdp-client)
+    # Upstream labels its LIBRARY rule but leaves the Windows RUNTIME component
+    # unspecified. The distribution installs selected components.
+    install(TARGETS wfreerdp-client RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT client)
   endif()
 endfunction()
 

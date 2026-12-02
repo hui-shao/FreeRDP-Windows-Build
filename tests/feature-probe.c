@@ -6,6 +6,7 @@
 #include <mfidl.h>
 #include <mftransform.h>
 
+#include <winpr/ssl.h>
 #include <freerdp/client/channels.h>
 #include <freerdp/codec/h264.h>
 
@@ -75,6 +76,12 @@ int main(void)
 {
     const char* configuration = avcodec_configuration();
     const char* license = avcodec_license();
+    const int soxr = strstr(swresample_configuration(), "--enable-libsoxr") != NULL;
+    const int opus_encoder = avcodec_find_encoder_by_name("libopus") != NULL;
+    const int mp3_encoder = avcodec_find_encoder_by_name("libmp3lame") != NULL;
+    const int ssl = winpr_InitializeSSL(WINPR_SSL_INIT_DEFAULT);
+    printf("swresample.soxr=%d\nencoder.opus=%d\nencoder.mp3=%d\nwinpr.ssl=%d\n",
+           soxr, opus_encoder, mp3_encoder, ssl);
     const int redistribution = strstr(license, "LGPL") && !strstr(configuration, "--enable-gpl") &&
                                !strstr(configuration, "--enable-nonfree");
     printf("ffmpeg.license=%s\nffmpeg.configuration=%s\n", license, configuration);
@@ -106,14 +113,21 @@ int main(void)
     int experimental = 1;
 #ifdef DISTRIBUTION_EXPERIMENTAL
     experimental &= check_decoder(AV_CODEC_ID_HEVC, "hevc");
-    const int d3d11 = av_hwdevice_find_type_by_name("d3d11va") != AV_HWDEVICE_TYPE_NONE;
-    const int dxva2 = av_hwdevice_find_type_by_name("dxva2") != AV_HWDEVICE_TYPE_NONE;
+    int d3d11 = 0;
+    int dxva2 = 0;
+    enum AVHWDeviceType type = AV_HWDEVICE_TYPE_NONE;
+    while ((type = av_hwdevice_iterate_types(type)) != AV_HWDEVICE_TYPE_NONE)
+    {
+        const char* name = av_hwdevice_get_type_name(type);
+        printf("ffmpeg.device.%s=1\n", name);
+        d3d11 |= type == AV_HWDEVICE_TYPE_D3D11VA;
+        dxva2 |= type == AV_HWDEVICE_TYPE_DXVA2;
+    }
     cl_uint platforms = 0;
     const cl_int opencl = clGetPlatformIDs(0, NULL, &platforms);
-    printf("ffmpeg.device.d3d11va=%d\nffmpeg.device.dxva2=%d\n", d3d11, dxva2);
     printf("opencl.result=%d\nopencl.platform_count=%u\n", opencl, platforms);
     experimental &= d3d11 && dxva2;
 #endif
     return redistribution && h264 && aac && opus && mp3 && gsm && openh264 &&
-           addins && experimental ? 0 : 1;
+           soxr && opus_encoder && mp3_encoder && ssl && addins && experimental ? 0 : 1;
 }

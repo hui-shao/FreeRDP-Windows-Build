@@ -162,8 +162,17 @@ if (-not $cleanRunner) {
             throw "Required upstream test did not execute successfully: $test"
         }
     }
+    $font = Get-ChildItem -LiteralPath "$($paths.Build)/client/SDL/common/res/CMakeFiles/sdl-common-client-res.dir" -Recurse -File -Filter 'OpenSans*.obj'
+    if (-not $font) { throw 'The expected native object file for the compiled-in Open Sans font is absent.' }
+    $reportData['embeddedFontObject'] = @($font.Name)
     $reportData['runtime'] = $runtime
     $reportData['ctest'] = @{ count = @($listed).Count; required = $mustRun; tests = @($listed); report = 'ctest.xml' }
+    if ($Mode -eq 'experimental') {
+        $hevcEncoderTest = $junit.SelectSingleNode("//testcase[@name='TestFreeRDPCodecHEVC']")
+        $reportData['ctest']['hevcEncoder'] = if ($hevcEncoderTest.InnerText -match 'no HEVC encoder in this build') {
+            'Upstream encoder test reports absence of an encoder. HEVC / HEVC 4:4:4 decoding runs in TestFreeRDPCodecH264.'
+        } else { 'Upstream HEVC encoder test executed.' }
+    }
     $reportData['rdpdrLifecycle'] = 'Passed local channel reconnect and overlapping plugin lifetimes'
     $reportData['configureWarnings'] = @(
         Select-String -LiteralPath "$logs/configure.log" -Pattern 'CMake (?:Deprecation )?Warning|^-- .*disabled' |

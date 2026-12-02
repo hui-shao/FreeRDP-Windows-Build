@@ -39,6 +39,8 @@
 
 上游在 Windows 上禁用串口和并口重定向。USB 需要合适的设备和 Windows 驱动。原生 SSPI 提供 Windows Kerberos。Media Foundation 和硬件加速需要对应系统组件和驱动。GPU 实际解码、认证、DPI 和多显示器交互、远端音频与剪贴板传输取决于具体环境。RDPDR 回归测试在本地检查重复和重叠的通道生命周期，实际服务器重定向需要独立验收。 [上游编译说明](https://github.com/FreeRDP/FreeRDP/wiki/Compilation)
 
+上游仍在跟踪 Windows SDL 文件剪贴板兼容性和启动时显示探测闪屏。 [文件剪贴板 Issue](https://github.com/FreeRDP/FreeRDP/issues/14341) · [显示探测 Issue](https://github.com/FreeRDP/FreeRDP/issues/14313)
+
 ## 下载和运行
 
 支持 64 位 Windows 10 / 11。Windows N 版可能需要 Media Feature Pack。便携版的 Entra 交互登录需要 Microsoft Edge WebView2 Evergreen Runtime。
@@ -73,5 +75,7 @@ Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static
 pwsh -File scripts/build.ps1 -Mode static
 pwsh -File scripts/package.ps1 -Mode static
 ```
+
+Windows CI 构建上游编解码、显示、剪贴板、图形基础操作和客户端测试程序。WinPR 独立的 `TestPath` 测试在 Windows DLL 构建中无法链接已弃用的 `PathCchFindExtensionA`，未列入验收测试。vcpkg port 的未用变量提示保留在依赖日志中。FreeRDP 配置日志保留可选 Cairo、systemd、V4L 探测和 GNU 编译器选项探测的结果。
 
 构建日志位于 `out/<mode>/logs/`，产物位于 `out/<mode>/dist/`。满足条件的私有 Enterprise Cloud 仓库可设置 Actions 变量 `ENABLE_PRIVATE_ATTESTATIONS=true`。

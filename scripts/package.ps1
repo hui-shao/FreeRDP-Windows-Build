@@ -66,8 +66,14 @@ if (Test-Path -LiteralPath $compliance) { Remove-Item -LiteralPath $compliance -
 New-Item -ItemType Directory -Path "$compliance/archives", "$compliance/recipes" -Force | Out-Null
 foreach ($key in $lock.redistributionSources.Keys) {
     $source = $lock.redistributionSources[$key]
-    Get-CheckedDownload @($source.urls) "$($paths.Downloads)/$($source.file)" $source.sha512
-    Copy-Item -LiteralPath "$($paths.Downloads)/$($source.file)" -Destination "$compliance/archives"
+    $archive = Get-ChildItem -LiteralPath $paths.Downloads -File -Filter "*$($source.file)" | Where-Object {
+        (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA512).Hash -eq $source.sha512
+    } | Select-Object -First 1
+    if (-not $archive) {
+        Get-CheckedDownload @($source.urls) "$($paths.Downloads)/$($source.file)" $source.sha512
+        $archive = Get-Item -LiteralPath "$($paths.Downloads)/$($source.file)"
+    }
+    Copy-Item -LiteralPath $archive.FullName -Destination "$compliance/archives/$($source.file)"
 }
 Invoke-Checked git @('-C', $paths.Source, 'archive', '--format=tar.gz', "--output=$compliance/archives/FreeRDP-source.tar.gz", $context.freerdp.commit)
 Invoke-Checked git @('-C', $RepositoryRoot, 'archive', '--format=tar.gz', "--output=$compliance/archives/build-project-source.tar.gz", $context.repositoryCommit)

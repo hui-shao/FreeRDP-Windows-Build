@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 from datetime import datetime, timezone
@@ -75,6 +76,10 @@ def main():
     free = info["freerdp"]
     upstream = f"https://github.com/FreeRDP/FreeRDP/tree/{free['commit']}"
     repository = f"{free['commit']}-{info['repositoryCommit']}-{mode}"
+    scope = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    slug = os.environ.get("GITHUB_REPOSITORY")
+    namespace = (f"{scope}/{slug}/spdx/{repository}/{os.environ.get('GITHUB_RUN_ID', '')}"
+                 if slug else f"https://spdx.org/spdxdocs/FreeRDP-Windows-Build-{repository}")
     prefix = f"SPDXRef-{mode}-"
     app = prefix + "FreeRDP"
     relationships = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES",
@@ -141,7 +146,7 @@ def main():
     sbom = {
         "spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT",
         "name": f"FreeRDP Windows x64 {info['version']} {mode}",
-        "documentNamespace": "https://freerdp.com/spdx/windows-build/" + repository,
+        "documentNamespace": namespace,
         "creationInfo": {"creators": ["Tool: FreeRDP-Windows-Build"], "created": now},
         "packages": entries, "files": files, "relationships": relationships,
     }

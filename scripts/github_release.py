@@ -54,6 +54,13 @@ def semver(tag):
     return tuple(map(int, tag.split(".")))
 
 
+def is_ancestor(base, commitish):
+    if base == commitish:
+        return True
+    comparison = request(f"{UPSTREAM}/compare/{base}...{commitish}?per_page=1")
+    return comparison["merge_base_commit"]["sha"] == base and comparison["status"] in {"ahead", "identical"}
+
+
 def resolve_tag(tag, locked):
     if not TAG.fullmatch(tag) or semver(tag) < semver(locked["tag"]):
         raise ValueError(f"Use an official stable FreeRDP version >= {locked['tag']}.")
@@ -69,6 +76,8 @@ def resolve_tag(tag, locked):
     commit = tag_object["object"]["sha"]
     if tag == locked["tag"] and (commit != locked["commit"] or ref["sha"] != locked["tagObject"]):
         raise ValueError("The official tag has changed since the build lock was reviewed.")
+    if not is_ancestor(locked["commit"], commit):
+        raise ValueError("The release does not descend from the reviewed FreeRDP baseline.")
     return tag, ref["sha"], commit, "GitHub verified annotated tag"
 
 
@@ -113,11 +122,9 @@ def plan():
     elif requested == lock["developmentBranch"] or SHA.fullmatch(requested):
         branch = lock["developmentBranch"]
         commit = requested if SHA.fullmatch(requested) else request(f"{UPSTREAM}/git/ref/heads/{branch}")["object"]["sha"]
-        comparison = request(f"{UPSTREAM}/compare/{commit}...{branch}?per_page=1")
-        if comparison["merge_base_commit"]["sha"] != commit or comparison["status"] not in {"ahead", "identical"}:
+        if not is_ancestor(commit, branch):
             raise ValueError("The commit is not an ancestor of the official development branch.")
-        baseline = request(f"{UPSTREAM}/compare/{lock['commit']}...{commit}?per_page=1")
-        if baseline["merge_base_commit"]["sha"] != lock["commit"]:
+        if not is_ancestor(lock["commit"], commit):
             raise ValueError("The commit predates the supported upstream baseline.")
         tag, tag_object, stable_tag = "", "", ""
         experimental_tag = f"freerdp-commit-{commit[:12]}-experimental"
@@ -223,7 +230,7 @@ def publish(channel, folder, tag, commit):
 
     sha = os.environ["GITHUB_SHA"]
     existing_tag = request(f"{repo}/git/ref/tags/{tag}", missing=True)
-    if existing_tag and existing_tag["object"] != {"type": "commit", "sha": sha, "url": existing_tag["object"]["url"]}:
+    if existing_tag and (existing_tag["object"]["type"] != "commit" or existing_tag["object"]["sha"] != sha):
         raise ValueError(f"Pre-existing tag {tag} does not identify this build commit")
     checksums = hashlib.sha256((folder / "SHA256SUMS.txt").read_bytes()).hexdigest()
     marker = f"<!-- freerdp-build:{sha}:{checksums} -->"

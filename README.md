@@ -39,6 +39,8 @@ SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale
 
 Media Foundation needs the Windows media components. USB redirection depends on a compatible Windows USB driver and device. Native SSPI supplies Windows Kerberos. Actual authentication, clipboard transfer, hardware decoding, dynamic resolution, and GFX negotiation depend on the workstation and peer. The network-free RDPDR regression test checks repeated and overlapping channel lifetimes. A live redirected login is a separate acceptance test.
 
+Upstream tracks Windows SDL file clipboard compatibility and a fullscreen flash during the startup display probe. [File clipboard issue](https://github.com/FreeRDP/FreeRDP/issues/14341) · [Startup display probe issue](https://github.com/FreeRDP/FreeRDP/issues/14313)
+
 See the [pinned feature policy](config/features.json) and [upstream Windows compilation notes](https://github.com/FreeRDP/FreeRDP/wiki/Compilation) for details.
 
 ## Download and run
@@ -77,5 +79,7 @@ These builds use FFmpeg under LGPL 2.1 or later. The corresponding source ZIP co
 pwsh -File scripts/build.ps1 -Mode static
 pwsh -File scripts/package.ps1 -Mode static
 ```
+
+Windows CI builds the upstream codec, display, clipboard, primitives and client test programs. The standalone WinPR `TestPath` suite has an upstream Windows DLL link issue involving the deprecated `PathCchFindExtensionA` symbol and is outside the selected suite. May-be-unused variables in pinned vcpkg ports are reported in the port logs. The FreeRDP configure logs also retain the upstream's optional Cairo, systemd, and V4L detection and GNU compiler-flag probes.
 
 Build logs are in `out/<mode>/logs/` and assets in `out/<mode>/dist/`. The official codec tests and clean-runner startup checks are required for release. A supporting private Enterprise Cloud repository can enable provenance via the Actions variable `ENABLE_PRIVATE_ATTESTATIONS=true`.
