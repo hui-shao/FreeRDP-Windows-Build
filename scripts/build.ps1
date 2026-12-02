@@ -135,9 +135,9 @@ $runtime = if ($Mode -eq 'static') { 'MultiThreaded' } else { 'MultiThreadedDLL'
 if ($cache.CMAKE_MSVC_RUNTIME_LIBRARY -ne $runtime) { throw 'MSVC CRT configuration mismatch.' }
 $targetNames = @(
     'sdl3-freerdp', 'FreeRDPBuildProbe', 'FreeRDPBuildRdpdrLifecycle',
-    'TestFreeRDPCodec', 'TestClient', 'TestCore', 'TestWinPRUtils'
+    'TestFreeRDPCodec', 'TestClipboard', 'TestClient', 'TestCore', 'TestWinPRUtils'
 )
-if (-not $historical) { $targetNames += @('TestSDLDisplayOffsets', 'TestClipboard') }
+if (-not $historical) { $targetNames += 'TestSDLDisplayOffsets' }
 if (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") {
     $targetNames += 'wfreerdp'
 }

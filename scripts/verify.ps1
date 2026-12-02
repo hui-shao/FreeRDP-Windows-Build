@@ -190,7 +190,7 @@ if (-not $cleanRunner) {
     $env:PATH = "$folder;$($paths.Stage)/bin;$($paths.Installed)/$($paths.Triplet)/bin;$env:PATH"
     $pattern = '^(TestFreeRDPCodec.*|TestFreeRDPRegion|TestSDLDisplayOffsets|TestClipboard.*|TestPrimitives.*|TestCmdline.*|TestClient.*|TestSettings|TestVersion)$'
     $listed = (Invoke-Checked ctest @('--test-dir', $paths.Build, '--show-only=json-v1', '-R', $pattern) | Out-String | ConvertFrom-Json).tests.name
-    $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX')
+    $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX','TestClipboardFormats')
     if (-not $historical) { $mustRun += @('TestFreeRDPCodecAudio','TestSDLDisplayOffsets') }
     if ($Mode -eq 'experimental') { $mustRun += @('TestFreeRDPCodecAV1','TestFreeRDPCodecAV2','TestFreeRDPCodecHEVC') }
     foreach ($test in $mustRun) {
