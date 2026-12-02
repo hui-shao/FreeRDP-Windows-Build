@@ -50,8 +50,8 @@ function(add_distribution_checks)
     # The SDL_ttf/FreeType static dependency graph can emit a bare bz2.lib.
     # Resolve it with the same vcpkg library and make it explicit for relinking.
     find_package(BZip2 REQUIRED)
-    target_link_libraries(sdl3-freerdp PRIVATE BZip2::BZip2)
-    target_link_directories(sdl3-freerdp PRIVATE "$<TARGET_FILE_DIR:BZip2::BZip2>")
+    target_link_libraries(sdl3-freerdp PRIVATE ${BZIP2_LIBRARIES})
+    target_link_directories(sdl3-freerdp PRIVATE "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib")
   endif()
   if(EXISTS "${PROJECT_SOURCE_DIR}/client/Windows/cli/CMakeLists.txt" AND NOT TARGET wfreerdp)
     message(FATAL_ERROR "FreeRDP has Windows client sources but did not create the target.")

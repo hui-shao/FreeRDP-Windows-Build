@@ -130,6 +130,7 @@ def main():
     parser.add_argument("--mode", choices=("static", "portable", "experimental"), required=True)
     parser.add_argument("--from-dir", action="append", default=[], type=Path)
     parser.add_argument("--dynamic", action="append", default=[])
+    parser.add_argument("--sdl-resource", action="append", default=[], type=Path)
     parser.add_argument("--report", required=True, type=Path)
     args = parser.parse_args()
 
@@ -158,8 +159,16 @@ def main():
     extra = set(p.name.lower() for p in folder.glob("*.dll")) - report.keys()
     if extra:
         raise SystemExit(f"Unexpected files outside the runtime dependency graph: {sorted(extra)}")
-    args.report.write_text(json.dumps({"files": report, "dynamicRoots": args.dynamic}, indent=2) + "\n",
-                           encoding="utf-8")
+    resources = {}
+    if args.sdl_resource:
+        executable = (folder / "sdl-freerdp.exe").read_bytes()
+        for resource in args.sdl_resource:
+            data = resource.read_bytes()
+            if not data or data not in executable:
+                raise SystemExit(f"SDL client is missing an embedded resource: {resource.name}")
+            resources[resource.name] = hashlib.sha256(data).hexdigest()
+    result = {"files": report, "dynamicRoots": args.dynamic, "embeddedSdlResources": resources}
+    args.report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

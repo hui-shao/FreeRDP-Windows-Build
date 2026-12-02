@@ -112,7 +112,15 @@ if ($Mode -eq 'static' -and @(Get-ChildItem -LiteralPath $folder -File -Filter '
 }
 
 $peReport = Join-Path $logs 'package-pe.json'
-Invoke-Checked python @("$PSScriptRoot/pe.py", $folder, '--mode', $Mode, '--report', $peReport)
+$peArguments = @("$PSScriptRoot/pe.py", $folder, '--mode', $Mode, '--report', $peReport)
+if (-not $cleanRunner) {
+    $resources = @('font/OpenSans-VariableFont_wdth,wght.ttf', 'FreeRDP_Icon.svg',
+                   'icon_info.svg', 'icon_warning.svg', 'icon_error.svg')
+    foreach ($resource in $resources) {
+        $peArguments += @('--sdl-resource', "$($paths.Source)/resources/$resource")
+    }
+}
+Invoke-Checked python $peArguments
 
 $reportData = [ordered]@{
     mode = $Mode
@@ -166,9 +174,6 @@ if (-not $cleanRunner) {
             throw "Required upstream test did not execute successfully: $test"
         }
     }
-    $font = Get-ChildItem -LiteralPath "$($paths.Build)/client/SDL/common/res/CMakeFiles/sdl-common-client-res.dir" -Recurse -File -Filter 'OpenSans*.obj'
-    if (-not $font) { throw 'The expected native object file for the compiled-in Open Sans font is absent.' }
-    $reportData['embeddedFontObject'] = @($font.Name)
     $reportData['runtime'] = $runtime
     $reportData['ctest'] = @{ count = @($listed).Count; required = $mustRun; tests = @($listed); report = 'ctest.xml' }
     if ($Mode -eq 'experimental') {
