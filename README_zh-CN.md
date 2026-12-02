@@ -28,7 +28,7 @@
 | 运行时选择 SSE、AVX2 等 SIMD 路径 | ✓ | ✓ | ✓ |
 | 动态分辨率、多显示器、缩放、全屏与输入 | 随上游客户端 | 随上游客户端 | 随上游客户端 |
 | 文本剪贴板、传统客户端原生文件剪贴板 | ✓ | ✓ | ✓ |
-| 磁盘及热插拔、USB、打印机、串口、智能卡 | ✓ | ✓ | ✓ |
+| 磁盘及热插拔、USB、打印机、智能卡 | ✓ | ✓ | ✓ |
 | RAIL、动态通道、Gateway、TLS、NLA、CredSSP、SSPI | ✓ | ✓ | ✓ |
 | AAD / Entra 令牌 | ✓ | ✓ | ✓ |
 | WebView2 交互式认证 | 需要独立助手 | ✓ | ✓ |
@@ -37,7 +37,7 @@
 
 上游缩放代码优先选择 SWScale，本项目沿用该选择。稳定版的 FFmpeg DSP 会过滤部分编码，实验版启用可用的 GSM-MS 解码。FFmpeg 库包含 MP3，当前 FreeRDP 的 FFmpeg DSP 源码没有将 RDP MP3 映射到该解码器。Windows 摄像头通道支持向远端提供 FFmpeg 视频文件，上游暂无原生 Windows 摄像头采集后端。
 
-USB 需要合适的设备和 Windows 驱动。原生 SSPI 提供 Windows Kerberos。Media Foundation 和硬件加速需要对应系统组件和驱动。GPU 实际解码、认证、DPI 和多显示器交互、远端音频与剪贴板传输取决于具体环境。RDPDR 回归测试在本地检查重复和重叠的通道生命周期，实际服务器重定向需要独立验收。 [上游编译说明](https://github.com/FreeRDP/FreeRDP/wiki/Compilation)
+上游在 Windows 上禁用串口和并口重定向。USB 需要合适的设备和 Windows 驱动。原生 SSPI 提供 Windows Kerberos。Media Foundation 和硬件加速需要对应系统组件和驱动。GPU 实际解码、认证、DPI 和多显示器交互、远端音频与剪贴板传输取决于具体环境。RDPDR 回归测试在本地检查重复和重叠的通道生命周期，实际服务器重定向需要独立验收。 [上游编译说明](https://github.com/FreeRDP/FreeRDP/wiki/Compilation)
 
 ## 下载和运行
 
@@ -67,7 +67,7 @@ Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static
 - 在 **Build FreeRDP for Windows** 中选择模式、正式版本、官方 `master` 或提交。当前构建配置的基线为 3.34.1。手动触发默认只生成 Actions 产物。稳定发行需要两个稳定模式通过验证。
 - `main` 上的构建变更会触发验证和缺失发行的发布。PR 以只读权限验证。定时任务检查上游 Latest，同一配置对已尝试版本不会持续重编，失败可以手动重跑。
 - 依赖更新通过 PR 审核。更新 `config/versions.json`、`vcpkg.json` 和相关 triplet 后，检查构建配置、对应源码、许可证和静态重新链接。已有 Release 会保留。
-- 本地需 Visual Studio C++ 工具、PowerShell 7、Git、Python 3.11+、CMake 3.24+ 和 Ninja。FFmpeg port 要求输出目录路径不含空格。
+- 本地需 Visual Studio C++ 工具、PowerShell 7、Git、Python 3.11+、CMake 3.26+ 和 Ninja。FFmpeg port 要求输出目录路径不含空格。
 
 ```powershell
 pwsh -File scripts/build.ps1 -Mode static

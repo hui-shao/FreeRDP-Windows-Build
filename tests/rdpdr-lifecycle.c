@@ -93,7 +93,7 @@ static BOOL initialize(Channel* channel, PVIRTUALCHANNELENTRYEX entry)
     if (!channel->instance || !freerdp_context_new(channel->instance))
         return FALSE;
 
-    char* args[] = { "lifecycle", "/v:127.0.0.1", "/drive:hotplug,*" };
+    char* args[] = { "lifecycle", "/v:127.0.0.1", "/drive:hotplug,DynamicDrives" };
     rdpContext* context = channel->instance->context;
     if (freerdp_client_settings_parse_command_line(context->settings, 3, args, FALSE) < 0)
         return FALSE;

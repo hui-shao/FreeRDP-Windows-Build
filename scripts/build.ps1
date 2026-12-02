@@ -41,11 +41,11 @@ if (-not $UseInstalledDependencies) {
     }
     New-Item -ItemType Directory -Path $paths.Downloads -Force | Out-Null
     $vcpkgArguments = @(
-        'install', "--x-manifest-root=$RepositoryRoot", "--x-install-root=$($paths.Installed)",
+        'install', "--vcpkg-root=$($paths.Vcpkg)", "--x-manifest-root=$RepositoryRoot", "--x-install-root=$($paths.Installed)",
         "--x-buildtrees-root=$($paths.Buildtrees)", "--x-packages-root=$($paths.Packages)",
         "--downloads-root=$($paths.Downloads)", "--overlay-triplets=$RepositoryRoot/triplets",
         "--overlay-ports=$RepositoryRoot/ports", "--triplet=$($paths.Triplet)", "--host-triplet=$($paths.HostTriplet)",
-        '--no-default-features', '--clean-packages-after-build'
+        '--x-no-default-features', '--clean-packages-after-build'
     )
     if ($Mode -eq 'experimental') { $vcpkgArguments += '--x-feature=experimental' }
     Invoke-Checked "$($paths.Vcpkg)/vcpkg.exe" $vcpkgArguments "$($paths.Logs)/vcpkg-install.log"

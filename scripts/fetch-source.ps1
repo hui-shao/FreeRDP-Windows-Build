@@ -16,7 +16,7 @@ if (-not $Commit) {
 if (([bool]$Tag) -ne ([bool]$TagObject)) { throw 'A release requires both its tag and annotated tag object.' }
 
 if (-not (Test-Path -LiteralPath "$Destination/.git")) {
-    Invoke-Checked git @('init', '--quiet', $Destination)
+    Invoke-Checked git @('init', '--quiet', '--object-format=sha1', $Destination)
     Invoke-Checked git @('-C', $Destination, 'remote', 'add', 'origin', $source.repository)
 }
 $origin = & git -C $Destination remote get-url origin

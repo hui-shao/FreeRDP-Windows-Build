@@ -28,14 +28,14 @@ The table describes the configured modes. The release's `buildconfig-*.json` fil
 | SIMD with runtime selection of SSE and AVX2 paths | Yes | Yes | Yes |
 | Dynamic resolution, multi-monitor, scaling, fullscreen and input | Upstream client support | Upstream client support | Upstream client support |
 | Text clipboard, native Windows file clipboard in wfreerdp | Yes | Yes | Yes |
-| RDPDR drive and hotplug, libusb, printer, serial, smart card | Yes | Yes | Yes |
+| RDPDR drive and hotplug, libusb, printer, smart card | Yes | Yes | Yes |
 | RAIL, dynamic channels, Gateway, TLS, NLA, CredSSP and native SSPI | Yes | Yes | Yes |
 | AAD / Entra token support | Yes | Yes | Yes |
 | Interactive WebView2 AAD sign-in helper | Separate process required | Yes | Yes |
 | AV1 (libaom and dav1d), AV2 (AVM including 4:4:4), HEVC and Azure GFX | — | — | Yes |
 | FFmpeg hardware paths, OpenCL loader, client UDP, experimental DSP | — | — | Yes |
 
-SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
+SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. The upstream Windows build disables serial and parallel port redirection. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
 
 Media Foundation needs the Windows media components. USB redirection depends on a compatible Windows USB driver and device. Native SSPI supplies Windows Kerberos. Actual authentication, clipboard transfer, hardware decoding, dynamic resolution, and GFX negotiation depend on the workstation and peer. The network-free RDPDR regression test checks repeated and overlapping channel lifetimes. A live redirected login is a separate acceptance test.
 
@@ -71,7 +71,7 @@ These builds use FFmpeg under LGPL 2.1 or later. The corresponding source ZIP co
 - Use **Build FreeRDP for Windows** to select a mode, a stable tag, the official `master` branch, or an official commit. The initial build configuration supports source descending from the baseline or stable tags at or above 3.34.1. Stable release publication requires both stable modes and a verified official release. Manual builds have publication off by default.
 - A push to `main` validates all three modes and can publish missing releases. Pull requests validate build changes with read-only permissions. The scheduled workflow checks the official Latest release and records attempted versions so failed builds can be retried manually or after a build configuration change.
 - Review `config/versions.json`, `vcpkg.json`, `triplets/` and the upstream CMake changes in a pull request before changing the default source or registry pin. Add coverage or adjust the feature policy only with upstream evidence. Release publication preserves existing assets.
-- On a Windows x64 build machine with Visual Studio C++ tools, PowerShell 7, Git, Python 3.11+, CMake 3.24+ and Ninja, use a path without spaces for the FFmpeg port. Run the build and package scripts in sequence.
+- On a Windows x64 build machine with Visual Studio C++ tools, PowerShell 7, Git, Python 3.11+, CMake 3.26+ and Ninja, use a path without spaces for the FFmpeg port. Run the build and package scripts in sequence.
 
 ```powershell
 pwsh -File scripts/build.ps1 -Mode static

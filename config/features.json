@@ -1,20 +1,54 @@
 {
   "required": {
     "buildconfig": [
-      "WITH_CLIENT", "WITH_CLIENT_CHANNELS", "WITH_CHANNELS", "WITH_CLIENT_SDL",
-      "WITH_FFMPEG", "WITH_VIDEO_FFMPEG", "WITH_DSP_FFMPEG", "WITH_GFX_H264",
-      "WITH_OPENH264", "WITH_MEDIA_FOUNDATION", "WITH_SWSCALE", "WITH_YUV",
-      "WITH_JPEG", "WITH_SIMD", "WITH_AVX2", "WITH_OPENSSL", "WITH_WINMM",
-      "WITH_AAD", "WITH_CJSON_REQUIRED"
+      "WITH_CLIENT",
+      "WITH_CLIENT_CHANNELS",
+      "WITH_CHANNELS",
+      "WITH_CLIENT_SDL",
+      "WITH_FFMPEG",
+      "WITH_VIDEO_FFMPEG",
+      "WITH_DSP_FFMPEG",
+      "WITH_GFX_H264",
+      "WITH_OPENH264",
+      "WITH_MEDIA_FOUNDATION",
+      "WITH_SWSCALE",
+      "WITH_YUV",
+      "WITH_JPEG",
+      "WITH_SIMD",
+      "WITH_AVX2",
+      "WITH_OPENSSL",
+      "WITH_WINMM",
+      "WITH_AAD",
+      "WITH_CJSON_REQUIRED"
     ],
     "cache": [
-      "WITH_CLIENT_SDL3", "SDL_USE_COMPILED_RESOURCES", "WITH_SDL_IMAGE_DIALOGS",
-      "WITH_TIMEZONE_COMPILED", "WITH_NATIVE_SSPI", "WINPR_UTILS_IMAGE_JPEG",
-      "WINPR_UTILS_IMAGE_PNG", "WINPR_UTILS_IMAGE_WEBP", "WITH_SMARTCARD_EMULATE",
-      "WITH_URIPARSER", "WITH_RDPECAM_MOVIE"
+      "WITH_CLIENT_SDL3",
+      "SDL_USE_COMPILED_RESOURCES",
+      "WITH_SDL_IMAGE_DIALOGS",
+      "WITH_TIMEZONE_COMPILED",
+      "WITH_NATIVE_SSPI",
+      "WINPR_UTILS_IMAGE_JPEG",
+      "WINPR_UTILS_IMAGE_PNG",
+      "WINPR_UTILS_IMAGE_WEBP",
+      "WITH_SMARTCARD_EMULATE",
+      "WITH_URIPARSER",
+      "WITH_RDPECAM_MOVIE"
     ],
-    "disabled": ["WITH_ABSOLUTE_PLUGIN_LOAD_PATHS", "WITH_OPENH264_LOADING", "WITH_SWSCALE_LOADING"],
-    "help": ["gfx", "AVC420", "AVC444", "dynamic-resolution", "clipboard", "multimon", "drive", "microphone"]
+    "disabled": [
+      "WITH_ABSOLUTE_PLUGIN_LOAD_PATHS",
+      "WITH_OPENH264_LOADING",
+      "WITH_SWSCALE_LOADING"
+    ],
+    "help": [
+      "gfx",
+      "AVC420",
+      "AVC444",
+      "dynamic-resolution",
+      "clipboard",
+      "multimon",
+      "drive",
+      "microphone"
+    ]
   },
   "expected": {
     "avc444v2": "Validated by the upstream H.264 codec test. Negotiation depends on the peer.",
@@ -40,15 +74,36 @@
     "mp3Rdp": "FFmpeg provides the MP3 decoder and LAME encoder. The selected FreeRDP FFmpeg DSP does not map the RDP MP3 wave format to that decoder.",
     "nativeGsmEncoder": "FFmpeg provides its GSM-MS decoder. Its libgsm encoder is outside the pinned official FFmpeg port features.",
     "nonfreeAndGpl": "This distribution uses LGPL FFmpeg with its native AAC codec, OpenH264 and Windows media components.",
-    "dav2d": "AVM handles AV2 encoding, decoding and 4:4:4. This FreeRDP version selects AVM ahead of dav2d when both are present."
+    "dav2d": "AVM handles AV2 encoding, decoding and 4:4:4. This FreeRDP version selects AVM ahead of dav2d when both are present.",
+    "serialAndParallel": "FreeRDP disables the serial and parallel channel clients on Windows. libusb redirection is separate."
   },
   "portable": {
-    "buildconfig": ["WITH_SDL_AUDIO"],
-    "cache": ["WITH_SDL_LINK_SHARED", "WITH_WEBVIEW_AAD_AUTH_HELPER"]
+    "buildconfig": [
+      "WITH_SDL_AUDIO"
+    ],
+    "cache": [
+      "WITH_SDL_LINK_SHARED",
+      "WITH_WEBVIEW_AAD_AUTH_HELPER"
+    ]
   },
   "experimental": {
-    "buildconfig": ["WITH_GFX_AV1", "WITH_AOM", "WITH_DAV1D", "WITH_GFX_AV2", "WITH_AVM", "WITH_GFX_AV2_I444", "WITH_GFX_AZURE", "WITH_FFMPEG_HWACCEL", "WITH_OPENCL", "WITH_RDPEUDP", "WITH_DSP_EXPERIMENTAL"],
-    "cache": ["WITH_AVM_ENCODER", "WINPR_UTILS_IMAGE_DIBv5"],
+    "buildconfig": [
+      "WITH_GFX_AV1",
+      "WITH_AOM",
+      "WITH_DAV1D",
+      "WITH_GFX_AV2",
+      "WITH_AVM",
+      "WITH_GFX_AV2_I444",
+      "WITH_GFX_AZURE",
+      "WITH_FFMPEG_HWACCEL",
+      "WITH_OPENCL",
+      "WITH_RDPEUDP",
+      "WITH_DSP_EXPERIMENTAL"
+    ],
+    "cache": [
+      "WITH_AVM_ENCODER",
+      "WINPR_UTILS_IMAGE_DIBv5"
+    ],
     "hardware": "The FFmpeg device interfaces and OpenCL loader are tested. Hardware-backed decoding and OpenCL computation require a supported driver.",
     "hevc": "HEVC and HEVC 4:4:4 are client decoders. This configuration leaves GPL x265 encoding out.",
     "udp": "The client transport is compiled. A compatible peer and network are required."

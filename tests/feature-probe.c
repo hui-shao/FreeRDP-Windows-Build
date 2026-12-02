@@ -90,7 +90,7 @@ int main(void)
            openh264, media_foundation_decoders());
 
     const char* channels[] = { "drdynvc", "rdpgfx", "disp", "cliprdr", "rdpdr", "drive",
-                               "urbdrc", "smartcard", "printer", "serial", "rail", "rdpei",
+                               "urbdrc", "smartcard", "printer", "rail", "rdpei",
                                "rdpecam", "rdpsnd", "audin" };
     int addins = 1;
     for (size_t i = 0; i < sizeof(channels) / sizeof(channels[0]); ++i)
