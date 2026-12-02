@@ -1,0 +1,9 @@
+{
+  "name": "avm",
+  "version-semver": "1.0.0",
+  "description": "AOMedia AV2 reference encoder and decoder",
+  "homepage": "https://github.com/AOMediaCodec/avm",
+  "license": "BSD-2-Clause",
+  "supports": "windows & x64",
+  "dependencies": [{"name": "vcpkg-cmake", "host": true}]
+}

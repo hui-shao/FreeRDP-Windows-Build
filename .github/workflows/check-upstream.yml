@@ -1,0 +1,24 @@
+name: Check official FreeRDP releases
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: check-upstream-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      actions: read
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/build.yml
+    with:
+      check_latest: true

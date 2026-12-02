@@ -1,0 +1,81 @@
+# FreeRDP Windows Build
+
+[简体中文](README_zh-CN.md) · [Releases](../../releases) · [Builds](../../actions)
+
+Native Windows x64 builds of [FreeRDP](https://github.com/FreeRDP/FreeRDP) using MSVC, the Windows SDK, CMake, Ninja, and pinned vcpkg ports. The default source is the verified FreeRDP 3.34.1 tag. Each release links to its build report and records the exact source commit.
+
+## Packages
+
+| Package | Linkage | Intended use |
+| --- | --- | --- |
+| **Full Static Single File** | Each client has its own EXE with the static MSVC runtime | Run `sdl-freerdp.exe` or `wfreerdp.exe` on its own. Uses native WinMM for playback and input. AAD token support is built in. |
+| **Full Portable** | App-local DLLs, MSVC runtime, and the WebView sign-in helper | All stable features, with SDL3 audio and interactive WebView sign-in. Keep the extracted files together. |
+| **Experimental** | Portable directory layout | Adds official experimental AV1, AV2, HEVC/Azure GFX, FFmpeg hardware APIs, OpenCL, UDP multitransport and additional audio formats. Published as a separate GitHub prerelease. |
+
+Both clients are built while the corresponding upstream targets are present. The traditional Windows client is marked unmaintained by upstream. SDL3 is the primary client. Standalone EXEs have versioned download names.
+
+## Feature coverage
+
+The table describes the configured modes. The release's `buildconfig-*.json` files report the actual binary flags, local tests and operations requiring a compatible peer.
+
+| Capability | Static | Portable | Experimental |
+| --- | --- | --- | --- |
+| GFX, H.264, AVC420, AVC444 and AVC444v2, RemoteFX and Progressive | Yes | Yes | Yes |
+| FFmpeg, OpenH264, Windows Media Foundation, libyuv and SWScale | Yes | Yes | Yes |
+| Native Windows audio output and microphone, FFmpeg AAC and Opus | Yes | Yes | Yes |
+| SDL3 audio shared by the client and audio add-ins | WinMM | Yes | Yes |
+| WinPR PNG, JPEG and WebP, SDL images and embedded Open Sans | Yes | Yes | Yes |
+| SIMD with runtime selection of SSE and AVX2 paths | Yes | Yes | Yes |
+| Dynamic resolution, multi-monitor, scaling, fullscreen and input | Upstream client support | Upstream client support | Upstream client support |
+| Text clipboard, native Windows file clipboard in wfreerdp | Yes | Yes | Yes |
+| RDPDR drive and hotplug, libusb, printer, serial, smart card | Yes | Yes | Yes |
+| RAIL, dynamic channels, Gateway, TLS, NLA, CredSSP and native SSPI | Yes | Yes | Yes |
+| AAD / Entra token support | Yes | Yes | Yes |
+| Interactive WebView2 AAD sign-in helper | Separate process required | Yes | Yes |
+| AV1 (libaom and dav1d), AV2 (AVM including 4:4:4), HEVC and Azure GFX | — | — | Yes |
+| FFmpeg hardware paths, OpenCL loader, client UDP, experimental DSP | — | — | Yes |
+
+SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
+
+Media Foundation needs the Windows media components. USB redirection depends on a compatible Windows USB driver and device. Native SSPI supplies Windows Kerberos. Actual authentication, clipboard transfer, hardware decoding, dynamic resolution, and GFX negotiation depend on the workstation and peer. The network-free RDPDR regression test checks repeated and overlapping channel lifetimes. A live redirected login is a separate acceptance test.
+
+See the [pinned feature policy](config/features.json) and [upstream Windows compilation notes](https://github.com/FreeRDP/FreeRDP/wiki/Compilation) for details.
+
+## Download and run
+
+Use 64-bit Windows 10 or 11. Windows N may require the Media Feature Pack. For interactive Entra sign-in in the portable packages, install the Microsoft Edge WebView2 Evergreen Runtime if it is absent.
+
+Extract the ZIP to a writable directory. Portable and Experimental contain the two clients, the sign-in helper, app-local DLLs, `licenses/`, `sbom.spdx.json`, and `README.txt`. Static clients also work individually in an empty folder.
+
+```powershell
+.\sdl-freerdp.exe /help
+.\sdl-freerdp.exe /buildconfig
+.\sdl-freerdp.exe /v:rdp.example.org /u:username /gfx:AVC444 +dynamic-resolution +clipboard
+```
+
+Run the same commands with `wfreerdp.exe` for the native client. Use the client's normal certificate validation.
+
+For a downloaded file, compare its SHA-256 against `SHA256SUMS.txt` from the same release.
+
+```powershell
+Get-FileHash .\freerdp-3.34.1-windows-x64-static.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static.zip'
+```
+
+If the build report records a GitHub Artifact Attestation, verify it with a GitHub-compatible Sigstore verification tool and bind the expected repository and workflow identity. GitHub documents the verification and required account access. Private attestations require GitHub Enterprise Cloud. The workflow uses hashes, source pins, and run references on unsupported private plans. Provenance describes the build that produced a file. [GitHub artifact attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+
+These builds use FFmpeg under LGPL 2.1 or later. The corresponding source ZIP contains the source archives and port patches, build flags, and static relinking material where applicable. Other licenses and codec patent considerations are in the ZIP notices. [FFmpeg licensing](https://ffmpeg.org/legal.html)
+
+## Maintain or build locally
+
+- Use **Build FreeRDP for Windows** to select a mode, a stable tag, the official `master` branch, or an official commit. The initial build configuration supports source descending from the baseline or stable tags at or above 3.34.1. Stable release publication requires both stable modes and a verified official release. Manual builds have publication off by default.
+- A push to `main` validates all three modes and can publish missing releases. Pull requests validate build changes with read-only permissions. The scheduled workflow checks the official Latest release and records attempted versions so failed builds can be retried manually or after a build configuration change.
+- Review `config/versions.json`, `vcpkg.json`, `triplets/` and the upstream CMake changes in a pull request before changing the default source or registry pin. Add coverage or adjust the feature policy only with upstream evidence. Release publication preserves existing assets.
+- On a Windows x64 build machine with Visual Studio C++ tools, PowerShell 7, Git, Python 3.11+, CMake 3.24+ and Ninja, use a path without spaces for the FFmpeg port. Run the build and package scripts in sequence.
+
+```powershell
+pwsh -File scripts/build.ps1 -Mode static
+pwsh -File scripts/package.ps1 -Mode static
+```
+
+Build logs are in `out/<mode>/logs/` and assets in `out/<mode>/dist/`. The official codec tests and clean-runner startup checks are required for release. A supporting private Enterprise Cloud repository can enable provenance via the Actions variable `ENABLE_PRIVATE_ATTESTATIONS=true`.

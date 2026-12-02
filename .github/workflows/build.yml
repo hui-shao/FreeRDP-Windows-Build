@@ -1,0 +1,126 @@
+name: Build FreeRDP for Windows
+run-name: Windows x64 · ${{ inputs.source || (inputs.check_latest && 'latest upstream' || 'locked release') }} · ${{ inputs.modes || 'all' }}
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
+  pull_request:
+    paths: ['.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Official stable version, upstream master, or a complete official commit
+        type: string
+      modes:
+        description: Builds to run
+        type: choice
+        options: [all, stable, static, portable, experimental]
+        default: all
+      publish:
+        description: Publish after the selected release passes verification
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      check_latest:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      tag_object: ${{ steps.source.outputs.tag_object }}
+      commit: ${{ steps.source.outputs.commit }}
+      signature: ${{ steps.source.outputs.signature }}
+      stable_modes: ${{ steps.source.outputs.stable_modes }}
+      experimental: ${{ steps.source.outputs.experimental }}
+      stable_tag: ${{ steps.source.outputs.stable_tag }}
+      experimental_tag: ${{ steps.source.outputs.experimental_tag }}
+      publish_stable: ${{ steps.source.outputs.publish_stable }}
+      publish_experimental: ${{ steps.source.outputs.publish_experimental }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate manifests and resolve the upstream source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SOURCE: ${{ inputs.source }}
+          REQUESTED_MODES: ${{ inputs.modes }}
+          REQUESTED_PUBLISH: ${{ inputs.publish }}
+          CHECK_LATEST: ${{ inputs.check_latest }}
+        run: |
+          python3 -m compileall -q scripts
+          for f in config/*.json vcpkg.json ports/*/vcpkg.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
+          python3 scripts/github_release.py plan
+      - name: Record the scheduled attempt
+        if: steps.source.outputs.attempt != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.source.outputs.attempt }}
+          path: ${{ runner.temp }}/upstream-attempt.txt
+          retention-days: 90
+          if-no-files-found: error
+
+  stable:
+    name: ${{ matrix.mode }}
+    needs: plan
+    if: needs.plan.outputs.stable_modes != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(needs.plan.outputs.stable_modes) }}
+    uses: ./.github/workflows/build-mode.yml
+    with:
+      mode: ${{ matrix.mode }}
+      tag: ${{ needs.plan.outputs.tag }}
+      tag_object: ${{ needs.plan.outputs.tag_object }}
+      commit: ${{ needs.plan.outputs.commit }}
+      signature: ${{ needs.plan.outputs.signature }}
+
+  experimental:
+    needs: plan
+    if: needs.plan.outputs.experimental == 'true'
+    uses: ./.github/workflows/build-mode.yml
+    with:
+      mode: experimental
+      tag: ${{ needs.plan.outputs.tag }}
+      tag_object: ${{ needs.plan.outputs.tag_object }}
+      commit: ${{ needs.plan.outputs.commit }}
+      signature: ${{ needs.plan.outputs.signature }}
+
+  publish-stable:
+    needs: [plan, stable]
+    if: needs.plan.outputs.publish_stable == 'true' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      channel: stable
+      tag: ${{ needs.plan.outputs.stable_tag }}
+      commit: ${{ needs.plan.outputs.commit }}
+
+  publish-experimental:
+    needs: [plan, experimental]
+    if: needs.plan.outputs.publish_experimental == 'true' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      channel: experimental
+      tag: ${{ needs.plan.outputs.experimental_tag }}
+      commit: ${{ needs.plan.outputs.commit }}

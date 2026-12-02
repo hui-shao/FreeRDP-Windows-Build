@@ -1,0 +1,36 @@
+FreeRDP for Windows x64
+
+Extract the client archive and run sdl-freerdp.exe or wfreerdp.exe /help.
+Keep the files together for Portable and Experimental. Static client EXEs are
+independent, and need no local font files or Visual C++ redistributable.
+Windows 10 or 11 with the relevant system components is required. Windows N
+may need the Microsoft Media Feature Pack for the Media Foundation backend.
+Interactive Entra sign-in in the portable packages needs the Microsoft Edge
+WebView2 Evergreen Runtime. The helper is in the same directory as the clients.
+
+This software uses libraries from the FFmpeg project under LGPL 2.1 or later.
+The matching source ZIP is published with the binaries. It contains the
+corresponding sources for FFmpeg, libusb, LAME and SoXR, their vcpkg recipes and
+patches, and the actual FFmpeg configure string. Other pinned recipes specify
+their upstream source URLs, revisions and integrity checks.
+https://ffmpeg.org/
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+Static distributions also include relink/ in the matching source ZIP. From
+that directory, use the x64 Native Tools prompt for the MSVC version and
+Windows SDK in build-info.json. Replace the corresponding .lib files under
+vcpkg-libs/ with ABI-compatible Release /MT builds, then run:
+
+    link @sdl-freerdp.rsp
+    link @wfreerdp.rsp
+
+The provided response files link the distributed client object code with the
+selected libraries. Changes to those libraries are permitted under the terms
+of their respective licenses. This distribution places no restriction on
+reverse engineering for debugging such changes.
+
+The licenses/ directory in the client ZIP contains the applicable notices.
+The Windows Visual C++ runtime files in the portable packages come from the
+Microsoft Visual Studio redistributable directory and are distributed under
+the corresponding Microsoft terms for distributable code. Codec patent
+licensing can depend on jurisdiction, distribution and use.

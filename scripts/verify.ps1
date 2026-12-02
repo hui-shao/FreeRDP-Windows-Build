@@ -1,0 +1,173 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('static','portable','experimental')][string] $Mode,
+    [string] $OutputRoot = (Join-Path $PSScriptRoot '../out'),
+    [string] $ExtractedPackage,
+    [string] $ExpectedVersion,
+    [string] $Report
+)
+
+. "$PSScriptRoot/common.ps1"
+$paths = Get-BuildPaths $Mode $OutputRoot
+$features = Read-Json "$RepositoryRoot/config/features.json"
+$cleanRunner = [bool]$ExtractedPackage
+$folder = if ($cleanRunner) { [IO.Path]::GetFullPath($ExtractedPackage) } else { $paths.Package }
+$logs = if ($cleanRunner) { Join-Path (Split-Path -Parent $folder) 'clean-logs' } else { $paths.Logs }
+New-Item -ItemType Directory -Path $logs -Force | Out-Null
+if (-not $Report) { $Report = Join-Path $logs "buildconfig-$Mode.json" }
+$cache = if ($cleanRunner) { $null } else { Get-CmakeCache $paths.Build }
+$buildFlags = @($features.required.buildconfig)
+$cacheFlags = @($features.required.cache)
+$offFlags = @($features.required.disabled)
+if ($Mode -eq 'static') {
+    $offFlags += 'WITH_SDL_AUDIO'
+} else {
+    $buildFlags += @($features.portable.buildconfig)
+    $cacheFlags += @($features.portable.cache)
+}
+if ($Mode -eq 'experimental') {
+    $buildFlags += @($features.experimental.buildconfig)
+    $cacheFlags += @($features.experimental.cache)
+}
+if (-not $cleanRunner) {
+    foreach ($name in $cacheFlags) {
+        if ($cache[$name] -notmatch '^(ON|TRUE|1|YES)$') { throw "Required configure check failed: $name=$($cache[$name])." }
+    }
+}
+
+$clients = [ordered]@{}
+$clientNames = @('sdl-freerdp.exe')
+$winPath = Join-Path $folder 'wfreerdp.exe'
+if (Test-Path -LiteralPath $winPath) { $clientNames += 'wfreerdp.exe' }
+if (-not $cleanRunner -and (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") -and
+    $clientNames -notcontains 'wfreerdp.exe') {
+    throw 'Upstream contains the Windows client, but wfreerdp.exe is missing.'
+}
+
+foreach ($client in $clientNames) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($client)
+    $workingDirectory = $folder
+    try {
+        if ($Mode -eq 'static') {
+            $workingDirectory = Join-Path ([IO.Path]::GetTempPath()) ("freerdp-smoke-" + [guid]::NewGuid())
+            New-Item -ItemType Directory -Path $workingDirectory | Out-Null
+            Copy-Item -LiteralPath (Join-Path $folder $client) -Destination $workingDirectory
+        }
+        $binary = Join-Path $workingDirectory $client
+        $versionOutput = Invoke-Probe $binary @('/version') $workingDirectory "$logs/$name-version.txt"
+        $versionMatch = [regex]::Match($versionOutput, 'FreeRDP version\s+(?:\[[^\r\n]+\]\s+)?(?<version>\d+\.\d+\.\d+(?:[-+][a-z0-9.]+)?)\s+\((?<revision>[^\r\n]+)\)', 'IgnoreCase')
+        if (-not $versionMatch.Success) { throw "No upstream version output from $name" }
+        $reportedVersion = $versionMatch.Groups['version'].Value
+        $revision = $versionMatch.Groups['revision'].Value
+        if ($ExpectedVersion -and $reportedVersion -ne $ExpectedVersion) {
+            throw "$name returned $reportedVersion, expected $ExpectedVersion"
+        }
+
+        $configOutput = Invoke-Probe $binary @('/buildconfig') $workingDirectory "$logs/$name-buildconfig.txt"
+        $helpOutput = Invoke-Probe $binary @('/help') $workingDirectory "$logs/$name-help.txt"
+        $values = [ordered]@{}
+        $matchesFound = [regex]::Matches($configOutput, '(?<!\S)((?:WITH_[A-Z0-9_]+|BUILD_TESTING[A-Z0-9_]*|WINPR_HAVE_[A-Z0-9_]+))=([^\s]*)')
+        foreach ($match in $matchesFound) { $values[$match.Groups[1].Value] = $match.Groups[2].Value }
+        foreach ($flag in $buildFlags) {
+            if ($values[$flag] -notmatch '^(ON|TRUE|1|YES)$') { throw "$name /buildconfig missing $flag=ON" }
+        }
+        foreach ($flag in $offFlags) {
+            if ($values[$flag] -match '^(ON|TRUE|1|YES)$') { throw "$name /buildconfig enables forbidden $flag" }
+        }
+        foreach ($feature in $features.required.help) {
+            if ($helpOutput -notmatch "\b$([regex]::Escape($feature))\b") { throw "$name /help does not advertise $feature" }
+        }
+        if ($configOutput -notmatch 'Target architecture:\s*x64\b' -or $configOutput -notmatch 'Compiler:\s*MSVC\b') {
+            throw "$name /buildconfig did not report an x64 MSVC build."
+        }
+        foreach ($iteration in 2..3) {
+            Invoke-Probe $binary @('/version') $workingDirectory "$logs/$name-version-$iteration.txt" | Out-Null
+        }
+        $clients[$name] = @{
+            version = $reportedVersion
+            revision = $revision
+            flags = $values
+            commandLineChecks = @('/version','/buildconfig','/help')
+            startupIterations = 3
+            sha256 = Get-Sha256 $binary
+        }
+    } finally {
+        if ($Mode -eq 'static' -and $workingDirectory -ne $folder) {
+            Remove-Item -LiteralPath $workingDirectory -Recurse -Force
+        }
+    }
+}
+if (@($clients.Values | ForEach-Object { $_.version } | Select-Object -Unique).Count -ne 1) {
+    throw 'Client version outputs differ.'
+}
+if ($Mode -ne 'static' -and -not (Test-Path -LiteralPath (Join-Path $folder 'freerdp-webview-aad-helper.exe'))) {
+    throw 'The portable WebView authentication helper is missing.'
+}
+if ($Mode -eq 'static' -and @(Get-ChildItem -LiteralPath $folder -File -Filter '*.dll').Count) {
+    throw 'The single-file distribution contains DLLs.'
+}
+
+$peReport = Join-Path $logs 'package-pe.json'
+Invoke-Checked python @("$PSScriptRoot/pe.py", $folder, '--mode', $Mode, '--report', $peReport)
+
+$reportData = [ordered]@{
+    mode = $Mode
+    clients = $clients
+    windowsClient = if ($clientNames -contains 'wfreerdp.exe') { 'present' } else { 'upstream target absent' }
+    testedOnFreshRunner = $cleanRunner
+    pe = Read-Json $peReport
+    configureChecks = $cacheFlags
+    expected = $features.expected
+    incompatible = $features.incompatible
+    unavailable = $features.unavailable
+    experimental = if ($Mode -eq 'experimental') { $features.experimental } else { $null }
+    requiresRemoteSession = @(
+        'GFX negotiation including AVC444', 'display scaling and keyboard/mouse capture',
+        'audio capture and playback', 'clipboard transfer', 'device redirection and RemoteApp',
+        'Gateway, domain and Entra sign-in', 'server redirection across a live session'
+    )
+}
+
+if (-not $cleanRunner) {
+    $probeFolder = Join-Path $paths.ModeRoot 'test-runtime'
+    New-Item -ItemType Directory -Path $probeFolder -Force | Out-Null
+    Get-ChildItem -LiteralPath $folder -File -Filter '*.dll' | Copy-Item -Destination $probeFolder
+    $probe = Join-Path $probeFolder 'FreeRDPBuildProbe.exe'
+    $lifecycle = Join-Path $probeFolder 'FreeRDPBuildRdpdrLifecycle.exe'
+    Copy-Item -LiteralPath "$($paths.Build)/FreeRDPBuildProbe.exe", "$($paths.Build)/FreeRDPBuildRdpdrLifecycle.exe" -Destination $probeFolder
+    $capabilities = Invoke-Probe $probe @() $probeFolder "$logs/native-probe.txt" 100
+    $runtime = [ordered]@{}
+    foreach ($line in ($capabilities -split '\r?\n')) {
+        if ($line -match '^([a-z][a-z0-9_.]+)=(.*)$') { $runtime[$Matches[1]] = $Matches[2] }
+    }
+    if (-not $runtime['ffmpeg.license'] -or -not $runtime['decoder.h264'] -or -not $runtime['channel.rdpdr']) {
+        throw 'Actual backend output is missing from the native probe.'
+    }
+    Invoke-Probe $lifecycle @() $probeFolder "$logs/rdpdr-lifecycle.txt" 45 | Out-Null
+
+    $env:PATH = "$folder;$($paths.Stage)/bin;$($paths.Installed)/$($paths.Triplet)/bin;$env:PATH"
+    $pattern = '^(TestFreeRDPCodec.*|TestFreeRDPRegion|TestSDLDisplayOffsets|TestClipboard.*|TestPrimitives.*|TestCmdline.*|TestClient.*|TestSettings|TestVersion)$'
+    $listed = (Invoke-Checked ctest @('--test-dir', $paths.Build, '--show-only=json-v1', '-R', $pattern) | Out-String | ConvertFrom-Json).tests.name
+    $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecAudio','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX','TestSDLDisplayOffsets')
+    if ($Mode -eq 'experimental') { $mustRun += @('TestFreeRDPCodecAV1','TestFreeRDPCodecAV2','TestFreeRDPCodecHEVC') }
+    foreach ($test in $mustRun) {
+        if ($listed -notcontains $test) { throw "Upstream test is absent: $test" }
+    }
+    Invoke-Checked ctest @('--test-dir', $paths.Build, '--no-tests=error', '--output-on-failure',
+        '--timeout', '180', '-R', $pattern, '--output-junit', "$logs/ctest.xml") "$logs/ctest.log"
+    [xml]$junit = Get-Content -LiteralPath "$logs/ctest.xml" -Raw
+    foreach ($test in $mustRun) {
+        $element = $junit.SelectSingleNode("//testcase[@name='$test']")
+        if (-not $element -or $element.SelectSingleNode('failure|skipped') -or $element.InnerText -match '\bskipping, no\b') {
+            throw "Required upstream test did not execute successfully: $test"
+        }
+    }
+    $reportData['runtime'] = $runtime
+    $reportData['ctest'] = @{ count = @($listed).Count; required = $mustRun; tests = @($listed); report = 'ctest.xml' }
+    $reportData['rdpdrLifecycle'] = 'Passed local channel reconnect and overlapping plugin lifetimes'
+    $reportData['configureWarnings'] = @(
+        Select-String -LiteralPath "$logs/configure.log" -Pattern 'CMake (?:Deprecation )?Warning|^-- .*disabled' |
+            ForEach-Object { $_.Line.Trim() }
+    )
+}
+Write-Json $Report $reportData

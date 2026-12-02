@@ -1,0 +1,38 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string] $Destination,
+    [ValidatePattern('^(?:[0-9a-f]{40})?$')][string] $Commit,
+    [ValidatePattern('^(?:[0-9]+\.[0-9]+\.[0-9]+)?$')][string] $Tag,
+    [ValidatePattern('^(?:[0-9a-f]{40})?$')][string] $TagObject
+)
+
+. "$PSScriptRoot/common.ps1"
+$source = (Read-Json "$RepositoryRoot/config/versions.json").freerdp
+if (-not $Commit) {
+    $Commit = $source.commit
+    $Tag = $source.tag
+    $TagObject = $source.tagObject
+}
+if (([bool]$Tag) -ne ([bool]$TagObject)) { throw 'A release requires both its tag and annotated tag object.' }
+
+if (-not (Test-Path -LiteralPath "$Destination/.git")) {
+    Invoke-Checked git @('init', '--quiet', $Destination)
+    Invoke-Checked git @('-C', $Destination, 'remote', 'add', 'origin', $source.repository)
+}
+$origin = & git -C $Destination remote get-url origin
+if ($LASTEXITCODE -ne 0 -or $origin -cne $source.repository) { throw 'Unexpected FreeRDP Git origin.' }
+
+if ($Tag) {
+    Invoke-Checked git @('-C', $Destination, 'fetch', '--no-recurse-submodules', '--depth=1', 'origin', "refs/tags/${Tag}:refs/tags/${Tag}")
+    $actualTagObject = & git -C $Destination rev-parse "refs/tags/$Tag"
+    $tagType = & git -C $Destination cat-file -t "refs/tags/$Tag"
+    $actualCommit = & git -C $Destination rev-parse "refs/tags/$Tag^{commit}"
+    if ($actualTagObject -ne $TagObject -or $tagType -ne 'tag' -or $actualCommit -ne $Commit) {
+        throw "FreeRDP tag $Tag does not match the planned tag object and commit."
+    }
+} else {
+    # The workflow additionally checks ancestry on the upstream development branch.
+    Invoke-Checked git @('-C', $Destination, 'fetch', '--no-tags', '--no-recurse-submodules', '--depth=1', 'origin', $Commit)
+}
+Invoke-Checked git @('-C', $Destination, 'checkout', '--quiet', '--detach', $Commit)
+Assert-CleanSource $Destination $Commit

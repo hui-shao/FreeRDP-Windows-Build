@@ -1,0 +1,56 @@
+{
+  "required": {
+    "buildconfig": [
+      "WITH_CLIENT", "WITH_CLIENT_CHANNELS", "WITH_CHANNELS", "WITH_CLIENT_SDL",
+      "WITH_FFMPEG", "WITH_VIDEO_FFMPEG", "WITH_DSP_FFMPEG", "WITH_GFX_H264",
+      "WITH_OPENH264", "WITH_MEDIA_FOUNDATION", "WITH_SWSCALE", "WITH_YUV",
+      "WITH_JPEG", "WITH_SIMD", "WITH_AVX2", "WITH_OPENSSL", "WITH_WINMM",
+      "WITH_AAD", "WITH_CJSON_REQUIRED"
+    ],
+    "cache": [
+      "WITH_CLIENT_SDL3", "SDL_USE_COMPILED_RESOURCES", "WITH_SDL_IMAGE_DIALOGS",
+      "WITH_TIMEZONE_COMPILED", "WITH_NATIVE_SSPI", "WINPR_UTILS_IMAGE_JPEG",
+      "WINPR_UTILS_IMAGE_PNG", "WINPR_UTILS_IMAGE_WEBP", "WITH_SMARTCARD_EMULATE",
+      "WITH_URIPARSER", "WITH_RDPECAM_MOVIE"
+    ],
+    "disabled": ["WITH_ABSOLUTE_PLUGIN_LOAD_PATHS", "WITH_OPENH264_LOADING", "WITH_SWSCALE_LOADING"],
+    "help": ["gfx", "AVC420", "AVC444", "dynamic-resolution", "clipboard", "multimon", "drive", "microphone"]
+  },
+  "expected": {
+    "avc444v2": "Validated by the upstream H.264 codec test. Negotiation depends on the peer.",
+    "mediaFoundation": "The codec is compiled. The probe enumerates H.264 transforms provided by the operating system.",
+    "keyboardAndGraphics": "Local codec and display tests cover parts of the graphics path. Interactive window, keyboard and mouse behavior requires a desktop session.",
+    "windowsClipboardFiles": "The traditional Windows client has native OLE file clipboard support. SDL on Windows uses a different clipboard implementation.",
+    "audio": "WinMM and optional SDL add-ins are enumerated at runtime. Playback and capture need an audio endpoint and a remote session.",
+    "kerberos": "Windows SSPI supplies Kerberos and NTLM. The optional POSIX GSSAPI backend is separate.",
+    "usb": "The libusb add-in is enumerated at runtime. Compatible Windows USB drivers and a permitted device are required.",
+    "aad": "AAD token support is compiled. Authentication requires a suitable tenant, browser/runtime and server."
+  },
+  "incompatible": {
+    "static": {
+      "WITH_SDL_AUDIO": "FreeRDP requires a shared SDL3 instance for the SDL audio channels. WinMM remains enabled.",
+      "WITH_WEBVIEW_AAD_AUTH_HELPER": "The interactive WebView login path needs an out-of-process helper. Token-based AAD remains enabled."
+    },
+    "all": {
+      "WITH_CAIRO": "The upstream scaled-copy implementation selects SWScale ahead of Cairo at compile time."
+    }
+  },
+  "unavailable": {
+    "nativeWindowsCamera": "This source supports native capture on other platforms and has a Windows-compatible FFmpeg movie add-in.",
+    "mp3Rdp": "FFmpeg provides the MP3 decoder and LAME encoder. The selected FreeRDP FFmpeg DSP does not map the RDP MP3 wave format to that decoder.",
+    "nativeGsmEncoder": "FFmpeg provides its GSM-MS decoder. Its libgsm encoder is outside the pinned official FFmpeg port features.",
+    "nonfreeAndGpl": "This distribution uses LGPL FFmpeg with its native AAC codec, OpenH264 and Windows media components.",
+    "dav2d": "AVM handles AV2 encoding, decoding and 4:4:4. This FreeRDP version selects AVM ahead of dav2d when both are present."
+  },
+  "portable": {
+    "buildconfig": ["WITH_SDL_AUDIO"],
+    "cache": ["WITH_SDL_LINK_SHARED", "WITH_WEBVIEW_AAD_AUTH_HELPER"]
+  },
+  "experimental": {
+    "buildconfig": ["WITH_GFX_AV1", "WITH_AOM", "WITH_DAV1D", "WITH_GFX_AV2", "WITH_AVM", "WITH_GFX_AV2_I444", "WITH_GFX_AZURE", "WITH_FFMPEG_HWACCEL", "WITH_OPENCL", "WITH_RDPEUDP", "WITH_DSP_EXPERIMENTAL"],
+    "cache": ["WITH_AVM_ENCODER", "WINPR_UTILS_IMAGE_DIBv5"],
+    "hardware": "The FFmpeg device interfaces and OpenCL loader are tested. Hardware-backed decoding and OpenCL computation require a supported driver.",
+    "hevc": "HEVC and HEVC 4:4:4 are client decoders. This configuration leaves GPL x265 encoding out.",
+    "udp": "The client transport is compiled. A compatible peer and network are required."
+  }
+}
