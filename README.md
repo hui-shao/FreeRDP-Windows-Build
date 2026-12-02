@@ -35,7 +35,9 @@ The table describes the configured modes. The release's `buildconfig-*.json` fil
 | AV1 (libaom and dav1d), AV2 (AVM including 4:4:4), HEVC and Azure GFX | — | — | Yes |
 | FFmpeg hardware paths, OpenCL loader, client UDP, experimental DSP | — | — | Yes |
 
-SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. The upstream Windows build disables serial and parallel port redirection. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
+SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The official libyuv port omits its assembly optimizations with MSVC. AVM uses the upstream CI profile with TensorFlow Lite encoder search heuristics disabled. [libyuv MSVC limitation](https://github.com/microsoft/vcpkg/issues/28446) · [AVM build profiles](https://github.com/AOMediaCodec/avm/blob/966a7d7cd6fcf60360caf5dc413b2aeeb65e144d/.github/workflows/common-builds-reusable.yaml)
+
+The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. The upstream Windows build disables serial and parallel port redirection. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
 
 Media Foundation needs the Windows media components. USB redirection depends on a compatible Windows USB driver and device. Native SSPI supplies Windows Kerberos. Actual authentication, clipboard transfer, hardware decoding, dynamic resolution, and GFX negotiation depend on the workstation and peer. The network-free RDPDR regression test checks repeated and overlapping channel lifetimes. A live redirected login is a separate acceptance test.
 

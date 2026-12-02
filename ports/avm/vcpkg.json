@@ -1,6 +1,7 @@
 {
   "name": "avm",
   "version-semver": "1.0.0",
+  "port-version": 1,
   "description": "AOMedia AV2 reference encoder and decoder",
   "homepage": "https://github.com/AOMediaCodec/avm",
   "license": "BSD-2-Clause",

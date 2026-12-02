@@ -4,9 +4,9 @@ run-name: Windows x64 · ${{ inputs.source || (inputs.check_latest && 'latest up
 on:
   push:
     branches: [main]
-    paths: ['.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
+    paths: ['.gitattributes', '.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
   pull_request:
-    paths: ['.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
+    paths: ['.gitattributes', '.github/**', 'cmake/**', 'config/**', 'patches/**', 'ports/**', 'scripts/**', 'tests/**', 'triplets/**', 'vcpkg.json', 'docs/distribution.txt']
   workflow_dispatch:
     inputs:
       source:

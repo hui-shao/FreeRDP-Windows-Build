@@ -21,6 +21,9 @@ if (-not (Test-Path -LiteralPath "$Destination/.git")) {
 }
 $origin = & git -C $Destination remote get-url origin
 if ($LASTEXITCODE -ne 0 -or $origin -cne $source.repository) { throw 'Unexpected FreeRDP Git origin.' }
+# Keep patched source paths in the exact form recorded by upstream Git.
+Invoke-Checked git @('-C', $Destination, 'config', '--local', 'core.autocrlf', 'false')
+Invoke-Checked git @('-C', $Destination, 'config', '--local', 'core.eol', 'lf')
 
 if ($Tag) {
     Invoke-Checked git @('-C', $Destination, 'fetch', '--no-recurse-submodules', '--depth=1', 'origin', "refs/tags/${Tag}:refs/tags/${Tag}")

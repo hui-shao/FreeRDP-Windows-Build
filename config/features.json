@@ -75,6 +75,8 @@
     "nativeGsmEncoder": "FFmpeg provides its GSM-MS decoder. Its libgsm encoder is outside the pinned official FFmpeg port features.",
     "nonfreeAndGpl": "This distribution uses LGPL FFmpeg with its native AAC codec, OpenH264 and Windows media components.",
     "dav2d": "AVM handles AV2 encoding, decoding and 4:4:4. This FreeRDP version selects AVM ahead of dav2d when both are present.",
+    "avmTensorflowHeuristics": "The AVM port follows the upstream CI profile without optional ML partition and intra prediction pruning. These AV2 encoder search choices use TensorFlow Lite and are outside the locked Windows dependency set.",
+    "libyuvMsvcSimd": "The official libyuv port omits its assembly optimization paths with MSVC. FreeRDP and the codec libraries select their own available SIMD paths.",
     "serialAndParallel": "FreeRDP disables the serial and parallel channel clients on Windows. libusb redirection is separate."
   },
   "portable": {

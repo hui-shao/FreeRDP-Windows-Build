@@ -35,7 +35,9 @@
 | AV1（libaom 与 dav1d）、AV2（AVM 含 4:4:4）、HEVC、Azure GFX | — | — | ✓ |
 | FFmpeg 硬件接口、OpenCL、客户端 UDP、实验性 DSP | — | — | ✓ |
 
-上游缩放代码优先选择 SWScale，本项目沿用该选择。稳定版的 FFmpeg DSP 会过滤部分编码，实验版启用可用的 GSM-MS 解码。FFmpeg 库包含 MP3，当前 FreeRDP 的 FFmpeg DSP 源码没有将 RDP MP3 映射到该解码器。Windows 摄像头通道支持向远端提供 FFmpeg 视频文件，上游暂无原生 Windows 摄像头采集后端。
+上游缩放代码优先选择 SWScale，本项目沿用该选择。官方 libyuv port 在 MSVC 下省略其汇编优化。AVM 沿用上游 CI 的配置，关闭依赖 TensorFlow Lite 的编码器搜索优化选项。[libyuv 的 MSVC 限制](https://github.com/microsoft/vcpkg/issues/28446) · [AVM 构建配置](https://github.com/AOMediaCodec/avm/blob/966a7d7cd6fcf60360caf5dc413b2aeeb65e144d/.github/workflows/common-builds-reusable.yaml)
+
+稳定版的 FFmpeg DSP 会过滤部分编码，实验版启用可用的 GSM-MS 解码。FFmpeg 库包含 MP3，当前 FreeRDP 的 FFmpeg DSP 源码没有将 RDP MP3 映射到该解码器。Windows 摄像头通道支持向远端提供 FFmpeg 视频文件，上游暂无原生 Windows 摄像头采集后端。
 
 上游在 Windows 上禁用串口和并口重定向。USB 需要合适的设备和 Windows 驱动。原生 SSPI 提供 Windows Kerberos。Media Foundation 和硬件加速需要对应系统组件和驱动。GPU 实际解码、认证、DPI 和多显示器交互、远端音频与剪贴板传输取决于具体环境。RDPDR 回归测试在本地检查重复和重叠的通道生命周期，实际服务器重定向需要独立验收。 [上游编译说明](https://github.com/FreeRDP/FreeRDP/wiki/Compilation)
 

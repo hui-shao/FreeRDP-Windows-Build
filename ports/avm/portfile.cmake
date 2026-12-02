@@ -16,6 +16,9 @@ vcpkg_cmake_configure(
         -DENABLE_TESTDATA=OFF
         -DENABLE_TESTS=OFF
         -DENABLE_TOOLS=OFF
+        # Use the upstream CI profile without optional TensorFlow Lite encoder heuristics.
+        -DCONFIG_ML_PART_SPLIT=0
+        -DCONFIG_DIP_EXT_PRUNING=0
         "-DCMAKE_ASM_NASM_COMPILER=${NASM}"
         "-DPERL_EXECUTABLE=${PERL}"
 )
