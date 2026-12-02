@@ -1,6 +1,15 @@
 diff --git a/winpr/libwinpr/utils/CMakeLists.txt b/winpr/libwinpr/utils/CMakeLists.txt
 --- a/winpr/libwinpr/utils/CMakeLists.txt
 +++ b/winpr/libwinpr/utils/CMakeLists.txt
+@@ -65,7 +65,7 @@ endif()
+ option(WINPR_UTILS_IMAGE_WEBP "Add WebP <--> BMP conversion support to clipboard" OFF)
+ if(WINPR_UTILS_IMAGE_WEBP)
+-  find_package(WebP)
++  find_package(WebP GLOBAL)
+   if(WebP_FOUND)
+     set_target_properties(WebP::webp PROPERTIES IMPORTED_GLOBAL TRUE)
+     winpr_library_add_private(WebP::webp)
+   else()
 @@ -80,7 +80,7 @@ endif()
  option(WINPR_UTILS_IMAGE_JPEG "Add Jpeg <--> BMP conversion support to clipboard" OFF)
  if(WINPR_UTILS_IMAGE_JPEG)

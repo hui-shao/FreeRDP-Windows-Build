@@ -134,7 +134,7 @@ function Assert-CleanSource([string] $Path, [string] $ExpectedCommit, [string] $
 }
 
 function Get-SourcePatch([string] $Mode) {
-    if ($Mode -eq 'static') { Join-Path $RepositoryRoot 'patches/0001-winpr-static-jpeg-target.patch' }
+    if ($Mode -eq 'static') { Join-Path $RepositoryRoot 'patches/0001-winpr-static-image-imports.patch' }
 }
 
 function Get-CmakeCache([string] $Build) {

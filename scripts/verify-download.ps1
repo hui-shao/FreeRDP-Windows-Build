@@ -26,7 +26,7 @@ $extracted = Join-Path (Split-Path -Parent $artifact) "$Mode-client"
 Expand-Archive -LiteralPath "$artifact/$zip" -DestinationPath $extracted -Force
 $report = Join-Path (Split-Path -Parent $artifact) "clean-$Mode.json"
 $configuration = Read-Json "$artifact/buildconfig-$Mode.json"
-& "$PSScriptRoot/verify.ps1" -Mode $Mode -ExtractedPackage $extracted -ExpectedVersion $configuration.clients['sdl-freerdp'].version -Report $report
+& "$PSScriptRoot/verify.ps1" -Mode $Mode -ExtractedPackage $extracted -ExpectedVersion $configuration.clients['sdl-freerdp'].version -ExpectedCommit $metadata.freerdp.commit -Report $report
 $observation = Read-Json $report
 foreach ($name in $configuration.clients.Keys) {
     if (-not $observation.clients.Contains($name) -or

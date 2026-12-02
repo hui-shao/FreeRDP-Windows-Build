@@ -54,7 +54,7 @@ if ($Mode -ne 'static') {
 Copy-Item -LiteralPath "$RepositoryRoot/docs/distribution.txt" -Destination "$($paths.Package)/README.txt"
 
 $reportFile = Join-Path $paths.Dist "buildconfig-$Mode.json"
-& "$PSScriptRoot/verify.ps1" -Mode $Mode -OutputRoot $OutputRoot -ExpectedVersion $context.freerdp.tag -Report $reportFile
+& "$PSScriptRoot/verify.ps1" -Mode $Mode -OutputRoot $OutputRoot -ExpectedVersion $context.freerdp.tag -ExpectedCommit $context.freerdp.commit -Report $reportFile
 $report = Read-Json $reportFile
 $version = $report.clients['sdl-freerdp'].version
 if (-not $context.freerdp.tag) { $version = "$version-$($context.freerdp.commit.Substring(0, 12))" }

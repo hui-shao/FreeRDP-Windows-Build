@@ -71,7 +71,7 @@ if ($patchPath) {
         $appliedPatches += @{
             file = "patches/$([IO.Path]::GetFileName($patchPath))"
             sha256 = Get-Sha256 $patchPath
-            scope = 'WinPR static JPEG CMake package detection'
+            scope = 'WinPR static JPEG and WebP CMake imports'
         }
     }
 }

@@ -4,6 +4,7 @@ param(
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../out'),
     [string] $ExtractedPackage,
     [string] $ExpectedVersion,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string] $ExpectedCommit,
     [string] $Report
 )
 
@@ -61,6 +62,9 @@ foreach ($client in $clientNames) {
         $revision = $versionMatch.Groups['revision'].Value
         if ($ExpectedVersion -and $reportedVersion -ne $ExpectedVersion) {
             throw "$name returned $reportedVersion, expected $ExpectedVersion"
+        }
+        if ($revision -cnotmatch '^[0-9a-f]{7,40}$' -or -not $ExpectedCommit.StartsWith($revision, [StringComparison]::Ordinal)) {
+            throw "$name reported revision $revision, expected a prefix of $ExpectedCommit"
         }
 
         $configOutput = Invoke-Probe $binary @('/buildconfig') $workingDirectory "$logs/$name-buildconfig.txt"
