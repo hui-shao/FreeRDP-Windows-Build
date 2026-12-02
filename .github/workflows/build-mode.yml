@@ -50,6 +50,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/freerdp-vcpkg-cache
           key: vcpkg-x64-${{ inputs.mode }}-${{ steps.toolchain.outputs.abi }}-${{ hashFiles('vcpkg.json', 'triplets/*.cmake', 'ports/**') }}
+          # The two DLL modes use the same triplet; vcpkg checks each archive's ABI.
+          restore-keys: ${{ inputs.mode == 'experimental' && format('vcpkg-x64-portable-{0}-{1}', steps.toolchain.outputs.abi, hashFiles('vcpkg.json', 'triplets/*.cmake', 'ports/**')) || '' }}
       - name: Install the locked Release dependencies
         shell: pwsh
         env:

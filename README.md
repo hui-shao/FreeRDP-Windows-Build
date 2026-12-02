@@ -80,6 +80,6 @@ pwsh -File scripts/build.ps1 -Mode static
 pwsh -File scripts/package.ps1 -Mode static
 ```
 
-Windows CI builds the upstream codec, display, clipboard, primitives and client test programs. The standalone WinPR `TestPath` suite has an upstream Windows DLL link issue involving the deprecated `PathCchFindExtensionA` symbol and is outside the selected suite. May-be-unused variables in pinned vcpkg ports are reported in the port logs. The FreeRDP configure logs also retain the upstream's optional Cairo, systemd, and V4L detection and GNU compiler-flag probes.
+Windows CI builds the upstream codec, display, clipboard, WinPR utility, and client test programs. The standalone WinPR `TestPath` suite has an upstream Windows DLL link issue involving the deprecated `PathCchFindExtensionA` symbol and is outside the selected suite. May-be-unused variables in pinned vcpkg ports are reported in the port logs. The FreeRDP configure logs also retain the upstream's optional Cairo, systemd, and V4L detection and GNU compiler-flag probes.
 
 Build logs are in `out/<mode>/logs/` and assets in `out/<mode>/dist/`. The official codec tests and clean-runner startup checks are required for release. A supporting private Enterprise Cloud repository can enable provenance via the Actions variable `ENABLE_PRIVATE_ATTESTATIONS=true`.

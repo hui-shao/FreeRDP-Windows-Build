@@ -1,0 +1,12 @@
+diff --git a/winpr/libwinpr/utils/CMakeLists.txt b/winpr/libwinpr/utils/CMakeLists.txt
+--- a/winpr/libwinpr/utils/CMakeLists.txt
++++ b/winpr/libwinpr/utils/CMakeLists.txt
+@@ -80,7 +80,7 @@ endif()
+ option(WINPR_UTILS_IMAGE_JPEG "Add Jpeg <--> BMP conversion support to clipboard" OFF)
+ if(WINPR_UTILS_IMAGE_JPEG)
+   find_package(libjpeg-turbo QUIET)
+-  if(libjpeg-turbo_FOUND)
++  if(TARGET libjpeg-turbo::jpeg)
+     set_target_properties(libjpeg-turbo::jpeg PROPERTIES IMPORTED_GLOBAL TRUE)
+     winpr_library_add_private(libjpeg-turbo::jpeg)
+   else()

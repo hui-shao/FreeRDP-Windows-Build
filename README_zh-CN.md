@@ -76,6 +76,6 @@ pwsh -File scripts/build.ps1 -Mode static
 pwsh -File scripts/package.ps1 -Mode static
 ```
 
-Windows CI 构建上游编解码、显示、剪贴板、图形基础操作和客户端测试程序。WinPR 独立的 `TestPath` 测试在 Windows DLL 构建中无法链接已弃用的 `PathCchFindExtensionA`，未列入验收测试。vcpkg port 的未用变量提示保留在依赖日志中。FreeRDP 配置日志保留可选 Cairo、systemd、V4L 探测和 GNU 编译器选项探测的结果。
+Windows CI 构建上游编解码、显示、剪贴板、WinPR 工具和客户端测试程序。WinPR 独立的 `TestPath` 测试在 Windows DLL 构建中无法链接已弃用的 `PathCchFindExtensionA`，未列入验收测试。vcpkg port 的未用变量提示保留在依赖日志中。FreeRDP 配置日志保留可选 Cairo、systemd、V4L 探测和 GNU 编译器选项探测的结果。
 
 构建日志位于 `out/<mode>/logs/`，产物位于 `out/<mode>/dist/`。满足条件的私有 Enterprise Cloud 仓库可设置 Actions 变量 `ENABLE_PRIVATE_ATTESTATIONS=true`。

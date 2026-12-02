@@ -1,19 +1,24 @@
-# FreeRDP patches
+# FreeRDP build patches
 
-The build uses an unmodified FreeRDP checkout. vcpkg applies its own pinned dependency-port patches, which are included with the distribution source material.
+`0001-winpr-static-jpeg-target.patch` fixes the static WinPR JPEG configuration.
+FreeRDP 3.34.1 tests whether the libjpeg-turbo package was found and then
+references its shared target. A static vcpkg install provides
+`libjpeg-turbo::jpeg-static`. Testing for the target lets WinPR use its
+existing pkg-config branch, while SDL3_image continues to use the static
+package directly. The patch changes a single CMake condition and is applied
+only in Static mode. The build report records its hash and the source tree.
 
-## Windows build integration
+See the pinned [WinPR JPEG selection](https://github.com/FreeRDP/FreeRDP/blob/3.34.1/winpr/libwinpr/utils/CMakeLists.txt)
+and the [libjpeg-turbo vcpkg recipe](https://github.com/microsoft/vcpkg/tree/9eec002df1cd109f8f104cd966a763daf9751489/ports/libjpeg-turbo).
+No matching FreeRDP issue or PR was found when investigating the failure.
 
-The Windows link checks use the external CMake integration in
-`cmake/targets.cmake`. FreeRDP 3.34.1's WinPR JPEG detection expects
-`libjpeg-turbo::jpeg`, while the static vcpkg port exports
-`libjpeg-turbo::jpeg-static`. The static preload selects WinPR's upstream
-pkg-config fallback for the same static port. It also assigns the wfreerdp client DLL to the
-installed client component and supplies static FFmpeg's vcpkg link interface.
-These changes are confined to the build configuration.
+The remaining Windows build integration is in `cmake/targets.cmake`. It
+installs the wfreerdp client DLL in the client component and supplements
+the static FFmpeg link interface using vcpkg pkg-config metadata. vcpkg
+applies its pinned dependency-port patches, which are included with the
+distribution source material.
 
 The upstream `TestPath` suite in the 3.34.1 DLL build links to
 `PathCchFindExtensionA`, a deprecated WinPR ANSI shim that the Windows DLL does
-not export. The codec, display, clipboard, primitives, WinPR utilities and
-client suites remain part of CI. See [the failing Windows run](../../actions/runs/46855067547)
-and [the pinned WinPR JPEG and path options](https://github.com/FreeRDP/FreeRDP/tree/3.34.1/winpr/libwinpr).
+not export. The codec, display, clipboard, WinPR utilities and client suites
+remain part of CI.

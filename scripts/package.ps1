@@ -8,7 +8,7 @@ param(
 $paths = Get-BuildPaths $Mode $OutputRoot
 $context = Read-Json "$($paths.ModeRoot)/build-context.json"
 $lock = Read-Json "$RepositoryRoot/config/versions.json"
-Assert-CleanSource $paths.Source $context.freerdp.commit
+Assert-CleanSource $paths.Source $context.freerdp.commit $context.sourceTree
 $toolchain = Initialize-Msvc
 if ($toolchain.msvc -ne $context.toolchain.msvc -or $toolchain.windowsSdk -ne $context.toolchain.windowsSdk) {
     throw 'Packaging toolchain differs from the recorded build toolchain.'

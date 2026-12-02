@@ -112,15 +112,29 @@ function Initialize-Msvc {
     }
 }
 
-function Assert-CleanSource([string] $Path, [string] $ExpectedCommit) {
+function Assert-CleanSource([string] $Path, [string] $ExpectedCommit, [string] $ExpectedTree) {
     $actualCommit = & git -C $Path rev-parse HEAD
     if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $ExpectedCommit) {
         throw "Checkout $Path is at $actualCommit instead of $ExpectedCommit"
     }
-    $dirty = & git -C $Path status --porcelain=v1 --untracked-files=all --ignored=matching
-    if ($LASTEXITCODE -ne 0 -or $dirty) {
-        throw "Unexpected changes in source checkout $Path`n$($dirty -join "`n")"
+    if (-not $ExpectedTree) {
+        $ExpectedTree = & git -C $Path rev-parse 'HEAD^{tree}'
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the pristine upstream tree.' }
     }
+    $actualTree = & git -C $Path write-tree
+    if ($LASTEXITCODE -ne 0 -or $actualTree -ne $ExpectedTree) {
+        throw "Unexpected staged source changes in $Path"
+    }
+    & git -C $Path diff --quiet
+    if ($LASTEXITCODE -ne 0) { throw "Unexpected unstaged source changes in $Path" }
+    $untracked = & git -C $Path ls-files --others
+    if ($LASTEXITCODE -ne 0 -or $untracked) {
+        throw "Unexpected untracked content in the FreeRDP checkout: $untracked"
+    }
+}
+
+function Get-SourcePatch([string] $Mode) {
+    if ($Mode -eq 'static') { Join-Path $RepositoryRoot 'patches/0001-winpr-static-jpeg-target.patch' }
 }
 
 function Get-CmakeCache([string] $Build) {

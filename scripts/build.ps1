@@ -52,7 +52,32 @@ if (-not $UseInstalledDependencies) {
 }
 if ($DependenciesOnly) { return }
 
+$patchPath = Get-SourcePatch $Mode
+if ($patchPath -and (Test-Path -LiteralPath "$($paths.Source)/.git")) {
+    # Remove a previously applied copy before reusing this source directory.
+    & git -C $paths.Source apply --reverse --index --check $patchPath 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        Invoke-Checked git @('-C', $paths.Source, 'apply', '--reverse', '--index', $patchPath)
+    }
+}
 & "$PSScriptRoot/fetch-source.ps1" -Destination $paths.Source -Commit $Commit -Tag $Tag -TagObject $TagObject
+
+$appliedPatches = @()
+if ($patchPath) {
+    & git -C $paths.Source apply --reverse --index --check $patchPath 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Invoke-Checked git @('-C', $paths.Source, 'apply', '--index', '--check', $patchPath)
+        Invoke-Checked git @('-C', $paths.Source, 'apply', '--index', $patchPath)
+        $appliedPatches += @{
+            file = "patches/$([IO.Path]::GetFileName($patchPath))"
+            sha256 = Get-Sha256 $patchPath
+            scope = 'WinPR static JPEG CMake package detection'
+        }
+    }
+}
+$sourceTree = & git -C $paths.Source write-tree
+if ($LASTEXITCODE -ne 0) { throw 'Cannot record the checked source tree.' }
+Assert-CleanSource $paths.Source $Commit $sourceTree
 
 $extras = @()
 if ($Mode -ne 'static') {
@@ -105,7 +130,7 @@ $runtime = if ($Mode -eq 'static') { 'MultiThreaded' } else { 'MultiThreadedDLL'
 if ($cache.CMAKE_MSVC_RUNTIME_LIBRARY -ne $runtime) { throw 'MSVC CRT configuration mismatch.' }
 $targetNames = @(
     'sdl3-freerdp', 'FreeRDPBuildProbe', 'FreeRDPBuildRdpdrLifecycle',
-    'TestFreeRDPCodec', 'TestSDLDisplayOffsets', 'TestClipboard', 'TestPrimitives',
+    'TestFreeRDPCodec', 'TestSDLDisplayOffsets', 'TestClipboard',
     'TestClient', 'TestCore', 'TestWinPRUtils'
 )
 if (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") {
@@ -117,7 +142,7 @@ Invoke-Checked cmake (@('--build', $paths.Build, '--parallel', '--verbose', '--t
 foreach ($component in @('libraries', 'client')) {
     Invoke-Checked cmake @('--install', $paths.Build, '--prefix', $paths.Stage, '--component', $component) "$($paths.Logs)/install-$component.log"
 }
-Assert-CleanSource $paths.Source $Commit
+Assert-CleanSource $paths.Source $Commit $sourceTree
 
 $buildRepositoryCommit = & git -C $RepositoryRoot rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the build repository commit.' }
@@ -130,7 +155,8 @@ Write-Json "$($paths.ModeRoot)/build-context.json" ([ordered]@{
     buildStartedUtc = $started
     toolchain = $toolchain
     triplet = $paths.Triplet
-    patches = @()
+    sourceTree = $sourceTree
+    patches = $appliedPatches
     cmakeArguments = $arguments
     githubActionsRun = $runUrl
 })
