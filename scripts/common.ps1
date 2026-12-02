@@ -133,8 +133,11 @@ function Assert-CleanSource([string] $Path, [string] $ExpectedCommit, [string] $
     }
 }
 
-function Get-SourcePatch([string] $Mode) {
-    if ($Mode -eq 'static') { Join-Path $RepositoryRoot 'patches/0001-winpr-static-image-imports.patch' }
+function Get-SourcePatches([string] $Mode, $Historical) {
+    if ($Mode -eq 'static') {
+        @{ file = 'patches/0001-winpr-static-image-imports.patch'; scope = 'WinPR static JPEG and WebP CMake imports' }
+    }
+    if ($Historical -and $Historical.Contains('buildPatch')) { $Historical.buildPatch }
 }
 
 function Get-CmakeCache([string] $Build) {

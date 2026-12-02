@@ -56,29 +56,34 @@ if (-not $UseInstalledDependencies) {
 }
 if ($DependenciesOnly) { return }
 
-$patchPath = Get-SourcePatch $Mode
-if ($patchPath -and (Test-Path -LiteralPath "$($paths.Source)/.git")) {
-    # Remove a previously applied copy before reusing this source directory.
-    & git -C $paths.Source apply --reverse --index --check $patchPath 2>$null
+if (Test-Path -LiteralPath "$($paths.Source)/.git") {
+    $previousCommit = & git -C $paths.Source rev-parse --verify HEAD 2>$null
     if ($LASTEXITCODE -eq 0) {
-        Invoke-Checked git @('-C', $paths.Source, 'apply', '--reverse', '--index', $patchPath)
+        $previousProfile = $lock.freerdp.historicalArtifacts.Values | Where-Object { $_.commit -eq $previousCommit }
+        & git -C $paths.Source diff --cached --quiet
+        if ($LASTEXITCODE -eq 1) {
+            # Remove known staged patches before switching or rebuilding a source version.
+            foreach ($patch in (Get-SourcePatches $Mode $previousProfile)) {
+                $patchPath = Join-Path $RepositoryRoot $patch.file
+                & git -C $paths.Source apply --reverse --index --check $patchPath 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    Invoke-Checked git @('-C', $paths.Source, 'apply', '--reverse', '--index', $patchPath)
+                }
+            }
+        }
     }
 }
 & "$PSScriptRoot/fetch-source.ps1" -Destination $paths.Source -Commit $Commit -Tag $Tag -TagObject $TagObject
 
-$appliedPatches = @()
-if ($patchPath) {
-    & git -C $paths.Source apply --reverse --index --check $patchPath 2>$null
-    if ($LASTEXITCODE -ne 0) {
+$appliedPatches = @(
+    foreach ($patch in (Get-SourcePatches $Mode $historical)) {
+        $patchPath = Join-Path $RepositoryRoot $patch.file
         Invoke-Checked git @('-C', $paths.Source, 'apply', '--index', '--check', $patchPath)
         Invoke-Checked git @('-C', $paths.Source, 'apply', '--index', $patchPath)
-        $appliedPatches += @{
-            file = "patches/$([IO.Path]::GetFileName($patchPath))"
-            sha256 = Get-Sha256 $patchPath
-            scope = 'WinPR static JPEG and WebP CMake imports'
-        }
+        $patch['sha256'] = Get-Sha256 $patchPath
+        $patch
     }
-}
+)
 $sourceTree = & git -C $paths.Source write-tree
 if ($LASTEXITCODE -ne 0) { throw 'Cannot record the checked source tree.' }
 Assert-CleanSource $paths.Source $Commit $sourceTree
