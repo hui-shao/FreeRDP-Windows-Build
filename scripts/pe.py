@@ -11,10 +11,10 @@ from pathlib import Path
 
 SYSTEM = frozenset("""
 advapi32 avrt bcrypt bcryptprimitives cabinet cfgmgr32 comctl32 comdlg32 combase
-credui crypt32 cryptbase cryptnet cryptsp d2d1 d3d9 d3d11 d3d12 dcomp ddraw dhcpcsvc
+credui crypt32 cryptbase cryptnet cryptsp d2d1 d3d9 d3d11 d3d12 dbghelp dcomp ddraw dhcpcsvc
 dnsapi dsound dwmapi dwrite dxgi dxva2 gdi32 gdi32full hid imm32 iphlpapi kernel32
 kernelbase ksuser mf mfcore mfplat mfreadwrite mfsensorgroup mmdevapi mpr msacm32
-msasn1 msdmo msimg32 msvcrt ncrypt netapi32 normaliz ntdll ole32 oleacc oleaut32
+msasn1 msdmo msimg32 msvcrt ncrypt netapi32 normaliz ntdll ntdsapi ole32 oleacc oleaut32
 powrprof propsys psapi resutils rpcrt4 rsaenh secur32 setupapi shcore shell32 shlwapi
 sspicli strmiids ucrtbase umpdc user32 userenv usp10 uxtheme version vfw32 wevtapi
 winhttp wininet winmm winscard winspool wldap32 ws2_32 wtsapi32

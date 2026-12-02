@@ -7,8 +7,8 @@ The build uses an unmodified FreeRDP checkout. vcpkg applies its own pinned depe
 The Windows link checks use the external CMake integration in
 `cmake/targets.cmake`. FreeRDP 3.34.1's WinPR JPEG detection expects
 `libjpeg-turbo::jpeg`, while the static vcpkg port exports
-`libjpeg-turbo::jpeg-static`. The integration provides the expected target with
-the static port's interface. It also assigns the wfreerdp client DLL to the
+`libjpeg-turbo::jpeg-static`. The static preload selects WinPR's upstream
+pkg-config fallback for the same static port. It also assigns the wfreerdp client DLL to the
 installed client component and supplies static FFmpeg's vcpkg link interface.
 These changes are confined to the build configuration.
 
