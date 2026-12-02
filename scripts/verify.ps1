@@ -150,6 +150,8 @@ $reportData = [ordered]@{
 if ($historical) {
     $reportData['historical'] = $historical
     $reportData['expected']['avc444v2'] = $historical.avc444v2
+    $reportData['expected']['mediaFoundation'] = $historical.mediaFoundation
+    $reportData['expected']['audio'] = $historical.audio
     $reportData['unavailable']['nativeWindowsCamera'] = $historical.windowsCamera
     $reportData['unavailable']['mediaFoundation'] = $historical.mediaFoundation
 }
