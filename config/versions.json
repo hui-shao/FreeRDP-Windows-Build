@@ -4,7 +4,13 @@
     "tag": "3.34.1",
     "tagObject": "1e063ab1cb497b42a54e35c0a6705ce035dbded3",
     "commit": "fe1886e0d4a32b2570d7546c27cf47fb2b58973a",
-    "developmentBranch": "master"
+    "developmentBranch": "master",
+    "historicalArtifacts": {
+      "3.31.1": {
+        "tagObject": "7d4c92dc842ac71713095bcbac5d6c35611dcde7",
+        "commit": "63b948ca5cb94307fd5444ee6e73927a41ccdab4"
+      }
+    }
   },
   "vcpkg": {
     "repository": "https://github.com/microsoft/vcpkg.git",

@@ -98,11 +98,14 @@ int main(void)
 
     const char* channels[] = { "drdynvc", "rdpgfx", "disp", "cliprdr", "rdpdr", "drive",
                                "urbdrc", "smartcard", "printer", "rail", "rdpei",
-                               "rdpecam", "rdpsnd", "audin" };
+                               "rdpsnd", "audin" };
     int addins = 1;
     for (size_t i = 0; i < sizeof(channels) / sizeof(channels[0]); ++i)
         addins &= check_addin(channels[i], NULL);
+#ifdef DISTRIBUTION_RDPECAM_MOVIE
+    addins &= check_addin("rdpecam", NULL);
     addins &= check_addin("rdpecam", "movie");
+#endif
     addins &= check_addin("rdpsnd", "winmm");
     addins &= check_addin("audin", "winmm");
 #ifdef DISTRIBUTION_SDL_AUDIO

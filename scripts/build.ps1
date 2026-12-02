@@ -20,6 +20,10 @@ if (-not $Commit) {
     $Tag = $lock.freerdp.tag
     $TagObject = $lock.freerdp.tagObject
 }
+$historical = $lock.freerdp.historicalArtifacts[[string]$Tag]
+if ($historical -and ($Commit -ne $historical.commit -or $TagObject -ne $historical.tagObject -or $Mode -eq 'experimental')) {
+    throw "The historical $Tag configuration requires its locked tag and Static or Portable mode."
+}
 $started = [DateTimeOffset]::UtcNow.ToString('o')
 $toolchain = Initialize-Msvc
 New-Item -ItemType Directory -Path $paths.Logs -Force | Out-Null
@@ -91,6 +95,7 @@ if ($Mode -ne 'static') {
     Invoke-Checked tar.exe @('-xf', "$($paths.Downloads)/webview.tar.gz", '-C', $webview, '--strip-components=1')
     $extras += "-DFETCHCONTENT_SOURCE_DIR_WEBVIEW:PATH=$webview"
     $extras += "-DMSWebView2_ROOT:PATH=$sdk"
+    if ($historical) { $extras += '-DWITH_WEBVIEW:BOOL=ON' }
 }
 
 # The CMake file API records the actual compiled targets and link settings.
@@ -102,9 +107,9 @@ $env:PKG_CONFIG_LIBDIR = "$($paths.Installed)/$($paths.Triplet)/lib/pkgconfig;$(
 $env:PKG_CONFIG_PATH = ''
 $pkgConfig = "$($paths.Installed)/$($paths.HostTriplet)/tools/pkgconf/pkgconf.exe"
 if (-not (Test-Path -LiteralPath $pkgConfig)) { throw "Missing vcpkg host pkgconf: $pkgConfig." }
-$arguments = @(
-    '--fresh', '-S', $paths.Source, '-B', $paths.Build, '-G', 'Ninja',
-    '-C', "$RepositoryRoot/cmake/$Mode.cmake",
+$preloads = @('-C', "$RepositoryRoot/cmake/$Mode.cmake")
+if ($historical) { $preloads += @('-C', "$RepositoryRoot/cmake/historical-$Tag.cmake") }
+$arguments = @('--fresh', '-S', $paths.Source, '-B', $paths.Build, '-G', 'Ninja') + $preloads + @(
     "-DCMAKE_TOOLCHAIN_FILE:FILEPATH=$($paths.Vcpkg)/scripts/buildsystems/vcpkg.cmake",
     "-DCMAKE_PROJECT_FreeRDP_INCLUDE:FILEPATH=$RepositoryRoot/cmake/targets.cmake",
     "-DCMAKE_INSTALL_PREFIX:PATH=$($paths.Stage)",
@@ -130,13 +135,13 @@ $runtime = if ($Mode -eq 'static') { 'MultiThreaded' } else { 'MultiThreadedDLL'
 if ($cache.CMAKE_MSVC_RUNTIME_LIBRARY -ne $runtime) { throw 'MSVC CRT configuration mismatch.' }
 $targetNames = @(
     'sdl3-freerdp', 'FreeRDPBuildProbe', 'FreeRDPBuildRdpdrLifecycle',
-    'TestFreeRDPCodec', 'TestSDLDisplayOffsets', 'TestClipboard',
-    'TestClient', 'TestCore', 'TestWinPRUtils'
+    'TestFreeRDPCodec', 'TestClient', 'TestCore', 'TestWinPRUtils'
 )
+if (-not $historical) { $targetNames += @('TestSDLDisplayOffsets', 'TestClipboard') }
 if (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") {
     $targetNames += 'wfreerdp'
 }
-if ($Mode -ne 'static') { $targetNames += 'freerdp-webview-aad-helper' }
+if ($Mode -ne 'static' -and -not $historical) { $targetNames += 'freerdp-webview-aad-helper' }
 # Build the client targets and the test programs selected by verify.ps1.
 Invoke-Checked cmake (@('--build', $paths.Build, '--parallel', '--verbose', '--target') + $targetNames) "$($paths.Logs)/compile.log"
 foreach ($component in @('libraries', 'client')) {

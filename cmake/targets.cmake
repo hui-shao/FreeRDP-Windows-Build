@@ -34,8 +34,11 @@ function(add_distribution_checks)
   if(WITH_SDL_AUDIO)
     target_compile_definitions(FreeRDPBuildProbe PRIVATE DISTRIBUTION_SDL_AUDIO)
   endif()
+  if(CHANNEL_RDPECAM_CLIENT)
+    target_compile_definitions(FreeRDPBuildProbe PRIVATE DISTRIBUTION_RDPECAM_MOVIE)
+  endif()
 
-  if(TARGET freerdp-webview-aad-helper)
+  if(TARGET freerdp-webview-aad-helper OR WITH_WEBVIEW)
     # The WebView project's embedded loader finds the installed Evergreen Runtime.
     # This check prevents a future source from silently using a downloaded SDK.
     if(NOT EXISTS "${MSWebView2_ROOT}/build/native/include/WebView2.h")

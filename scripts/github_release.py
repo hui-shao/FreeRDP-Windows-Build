@@ -108,6 +108,9 @@ def outputs(values):
 def plan():
     lock = read_json(ROOT / "config" / "versions.json")["freerdp"]
     scheduled = os.environ.get("CHECK_LATEST") == "true"
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    mode = os.environ.get("REQUESTED_MODES") or "all"
+    requested_publish = os.environ.get("REQUESTED_PUBLISH") == "true"
     requested = os.environ.get("REQUESTED_SOURCE") or lock["tag"]
     if scheduled:
         release = request(f"{UPSTREAM}/releases/latest")
@@ -115,7 +118,15 @@ def plan():
         if not TAG.fullmatch(requested) or release["prerelease"] or release["draft"]:
             raise ValueError("The upstream Latest response did not identify a stable release.")
 
-    if TAG.fullmatch(requested):
+    historical = lock["historicalArtifacts"].get(requested)
+    if historical:
+        if scheduled or event != "workflow_dispatch" or requested_publish:
+            raise ValueError(f"FreeRDP {requested} is available only as a manually requested CI artifact.")
+        if mode == "experimental":
+            raise ValueError(f"FreeRDP {requested} uses the historical Static and Portable configurations.")
+        tag, tag_object, commit, signature = resolve_tag(requested, {**historical, "tag": requested})
+        stable_tag = experimental_tag = ""
+    elif TAG.fullmatch(requested):
         tag, tag_object, commit, signature = resolve_tag(requested, lock)
         stable_tag = f"freerdp-{tag}"
         experimental_tag = f"{stable_tag}-experimental"
@@ -133,13 +144,11 @@ def plan():
     else:
         raise ValueError("Select an official stable version, the upstream development branch or a full commit SHA.")
 
-    mode = os.environ.get("REQUESTED_MODES") or "all"
     stable = {"all": ["static", "portable"], "stable": ["static", "portable"],
               "static": ["static"], "portable": ["portable"], "experimental": []}[mode]
-    experiment = mode in {"all", "experimental"}
-    trusted = os.environ.get("GITHUB_REF") == "refs/heads/main" and os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
-    publish = trusted and (scheduled or os.environ.get("REQUESTED_PUBLISH") == "true"
-                           or os.environ.get("GITHUB_EVENT_NAME") == "push")
+    experiment = not historical and mode in {"all", "experimental"}
+    trusted = os.environ.get("GITHUB_REF") == "refs/heads/main" and event != "pull_request"
+    publish = not historical and trusted and (scheduled or requested_publish or event == "push")
 
     attempt = ""
     if scheduled:

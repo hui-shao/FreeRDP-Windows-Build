@@ -47,12 +47,16 @@ jobs:
       - name: Restore vcpkg binary archives
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          VCPKG_CACHE_COMPAT: ${{ format('{0}-{1}', steps.toolchain.outputs.compatible, hashFiles(inputs.mode == 'static' && 'triplets/x64-windows-freerdp-static.cmake' || 'triplets/x64-windows-freerdp-portable.cmake', 'triplets/x64-windows-freerdp-host.cmake')) }}
         with:
           path: ${{ runner.temp }}/freerdp-vcpkg-cache
-          key: vcpkg-x64-${{ inputs.mode }}-${{ steps.toolchain.outputs.abi }}-${{ hashFiles('vcpkg.json', 'triplets/*.cmake', 'ports/**') }}
-          # vcpkg checks each archive's ABI when restoring a prior dependency set.
-          # The two DLL modes use the same triplet.
+          key: vcpkg-x64-v2-${{ inputs.mode }}-${{ env.VCPKG_CACHE_COMPAT }}-${{ steps.toolchain.outputs.abi }}-${{ hashFiles('vcpkg.json', 'triplets/*.cmake', 'ports/**') }}
+          # Keep tool and triplet versions fixed on fallback. vcpkg verifies each package's ABI.
+          # The final two prefixes let a build seed the new key from a same-image legacy cache.
           restore-keys: |
+            vcpkg-x64-v2-${{ inputs.mode }}-${{ env.VCPKG_CACHE_COMPAT }}-
+            ${{ inputs.mode == 'experimental' && format('vcpkg-x64-v2-portable-{0}-', env.VCPKG_CACHE_COMPAT) || '' }}
             vcpkg-x64-${{ inputs.mode }}-${{ steps.toolchain.outputs.abi }}-
             ${{ inputs.mode == 'experimental' && format('vcpkg-x64-portable-{0}-', steps.toolchain.outputs.abi) || '' }}
       - name: Install the locked Release dependencies

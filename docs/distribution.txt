@@ -6,10 +6,11 @@ independent, and need no local font files or Visual C++ redistributable.
 Windows 10 or 11 with the relevant system components is required. Windows N
 may need the Microsoft Media Feature Pack for the Media Foundation backend.
 Interactive Entra sign-in in the portable packages needs the Microsoft Edge
-WebView2 Evergreen Runtime. The helper is in the same directory as the clients.
+WebView2 Evergreen Runtime. Packages that use a separate helper include it in
+the same directory as the clients.
 
 This software uses libraries from the FFmpeg project under LGPL 2.1 or later.
-The matching source ZIP is published with the binaries. It contains the
+The matching source ZIP accompanies the binaries. It contains the
 corresponding sources for FFmpeg, libusb, LAME and SoXR, their vcpkg recipes and
 patches, and the actual FFmpeg configure string. Other pinned recipes specify
 their upstream source URLs, revisions and integrity checks.

@@ -73,8 +73,10 @@ These builds use FFmpeg under LGPL 2.1 or later. The corresponding source ZIP co
 ## Maintain or build locally
 
 - Use **Build FreeRDP for Windows** to select a mode, a stable tag, the official `master` branch, or an official commit. The initial build configuration supports source descending from the baseline or stable tags at or above 3.34.1. Stable release publication requires both stable modes and a verified official release. Manual builds have publication off by default.
+- To build official 3.31.1, enter `3.31.1`, select `stable`, and leave `publish` off. Download the `client-static` and `client-portable` artifacts in the Actions run. The historical profile uses WinMM for audio, has no Windows camera backend, and uses in-process WebView for Portable.
 - A push to `main` validates all three modes and can publish missing releases. Pull requests validate build changes with read-only permissions. The scheduled workflow checks the official Latest release and records attempted versions so failed builds can be retried manually or after a build configuration change.
 - Review `config/versions.json`, `vcpkg.json`, `triplets/` and the upstream CMake changes in a pull request before changing the default source or registry pin. Add coverage or adjust the feature policy only with upstream evidence. Release publication preserves existing assets.
+- Windows builds can restore vcpkg archives across runner image updates when the runner family, tool versions and triplets match. Experimental can also restore Portable archives. vcpkg validates each package's ABI before reuse. Caches follow GitHub's expiry after seven days of inactivity. A cold build uses the pinned dependency versions.
 - On a Windows x64 build machine with Visual Studio C++ tools, PowerShell 7, Git, Python 3.11+, CMake 3.26+ and Ninja, use a path without spaces for the FFmpeg port. Run the build and package scripts in sequence.
 
 ```powershell

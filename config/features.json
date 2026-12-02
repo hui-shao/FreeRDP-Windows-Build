@@ -79,6 +79,16 @@
     "libyuvMsvcSimd": "The official libyuv port omits its assembly optimization paths with MSVC. FreeRDP and the codec libraries select their own available SIMD paths.",
     "serialAndParallel": "FreeRDP disables the serial and parallel channel clients on Windows. libusb redirection is separate."
   },
+  "historical": {
+    "3.31.1": {
+      "distribution": "Manual Static and Portable CI artifacts only.",
+      "windowsCamera": "The rdpecam client in this tag requires Video4Linux or Android.",
+      "audio": "WinMM and FFmpeg are available. This tag has no SDL3 audio add-ins or TestFreeRDPCodecAudio.",
+      "webview": "Portable uses the in-process SDL WebView implementation and requires the installed WebView2 Runtime for interactive login.",
+      "display": "Dynamic resolution and clipboard options are checked. This tag has no TestSDLDisplayOffsets or TestClipboard targets.",
+      "avc444v2": "This tag compiles the AVC444 and AVC444v2 paths. Its upstream H.264 suite exercises AVC420. A live session is required to verify negotiation."
+    }
+  },
   "portable": {
     "buildconfig": [
       "WITH_SDL_AUDIO"

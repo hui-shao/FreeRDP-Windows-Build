@@ -1,7 +1,7 @@
 # FreeRDP build patches
 
 `0001-winpr-static-image-imports.patch` fixes two static WinPR CMake imports.
-FreeRDP 3.34.1 tests whether the libjpeg-turbo package was found and then
+FreeRDP 3.31.1 and 3.34.1 test whether the libjpeg-turbo package was found and then
 references its shared target. A static vcpkg install provides
 `libjpeg-turbo::jpeg-static`. Testing for the target lets WinPR use its
 existing pkg-config branch, while SDL3_image continues to use the static
@@ -11,7 +11,7 @@ leaving the WebP demux target unavailable outside WinPR. Importing the entire
 WebP package globally also exposes the demux and decoder targets. The patch
 applies only in Static mode. The build report records its hash and source tree.
 
-See the pinned [WinPR JPEG selection](https://github.com/FreeRDP/FreeRDP/blob/3.34.1/winpr/libwinpr/utils/CMakeLists.txt)
+See the upstream WinPR JPEG selection in [3.31.1](https://github.com/FreeRDP/FreeRDP/blob/3.31.1/winpr/libwinpr/utils/CMakeLists.txt) and [3.34.1](https://github.com/FreeRDP/FreeRDP/blob/3.34.1/winpr/libwinpr/utils/CMakeLists.txt)
 and the [libjpeg-turbo vcpkg recipe](https://github.com/microsoft/vcpkg/tree/9eec002df1cd109f8f104cd966a763daf9751489/ports/libjpeg-turbo).
 The [SDL3_image port patch](https://github.com/microsoft/vcpkg/blob/9eec002df1cd109f8f104cd966a763daf9751489/ports/sdl3-image/dependencies.diff)
 provides the condition in its WebP dependency lookup.

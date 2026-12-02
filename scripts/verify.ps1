@@ -11,6 +11,7 @@ param(
 . "$PSScriptRoot/common.ps1"
 $paths = Get-BuildPaths $Mode $OutputRoot
 $features = Read-Json "$RepositoryRoot/config/features.json"
+$historical = $features.historical[[string]$ExpectedVersion]
 $cleanRunner = [bool]$ExtractedPackage
 $folder = if ($cleanRunner) { [IO.Path]::GetFullPath($ExtractedPackage) } else { $paths.Package }
 $logs = if ($cleanRunner) { Join-Path (Split-Path -Parent $folder) 'clean-logs' } else { $paths.Logs }
@@ -22,10 +23,13 @@ $cacheFlags = @($features.required.cache)
 $offFlags = @($features.required.disabled)
 if ($Mode -eq 'static') {
     $offFlags += 'WITH_SDL_AUDIO'
+} elseif ($historical) {
+    $cacheFlags += @('WITH_SDL_LINK_SHARED', 'WITH_WEBVIEW')
 } else {
     $buildFlags += @($features.portable.buildconfig)
     $cacheFlags += @($features.portable.cache)
 }
+if ($historical) { $cacheFlags = @($cacheFlags | Where-Object { $_ -ne 'WITH_RDPECAM_MOVIE' }) }
 if ($Mode -eq 'experimental') {
     $buildFlags += @($features.experimental.buildconfig)
     $cacheFlags += @($features.experimental.cache)
@@ -104,7 +108,7 @@ foreach ($client in $clientNames) {
 if (@($clients.Values | ForEach-Object { $_.version } | Select-Object -Unique).Count -ne 1) {
     throw 'Client version outputs differ.'
 }
-if ($Mode -ne 'static' -and -not (Test-Path -LiteralPath (Join-Path $folder 'freerdp-webview-aad-helper.exe'))) {
+if ($Mode -ne 'static' -and -not $historical -and -not (Test-Path -LiteralPath (Join-Path $folder 'freerdp-webview-aad-helper.exe'))) {
     throw 'The portable WebView authentication helper is missing.'
 }
 if ($Mode -eq 'static' -and @(Get-ChildItem -LiteralPath $folder -File -Filter '*.dll').Count) {
@@ -139,6 +143,11 @@ $reportData = [ordered]@{
         'Gateway, domain and Entra sign-in', 'server redirection across a live session'
     )
 }
+if ($historical) {
+    $reportData['historical'] = $historical
+    $reportData['expected']['avc444v2'] = $historical.avc444v2
+    $reportData['unavailable']['nativeWindowsCamera'] = $historical.windowsCamera
+}
 
 if (-not $cleanRunner) {
     $probeFolder = Join-Path $paths.ModeRoot 'test-runtime'
@@ -160,7 +169,8 @@ if (-not $cleanRunner) {
     $env:PATH = "$folder;$($paths.Stage)/bin;$($paths.Installed)/$($paths.Triplet)/bin;$env:PATH"
     $pattern = '^(TestFreeRDPCodec.*|TestFreeRDPRegion|TestSDLDisplayOffsets|TestClipboard.*|TestPrimitives.*|TestCmdline.*|TestClient.*|TestSettings|TestVersion)$'
     $listed = (Invoke-Checked ctest @('--test-dir', $paths.Build, '--show-only=json-v1', '-R', $pattern) | Out-String | ConvertFrom-Json).tests.name
-    $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecAudio','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX','TestSDLDisplayOffsets')
+    $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX')
+    if (-not $historical) { $mustRun += @('TestFreeRDPCodecAudio','TestSDLDisplayOffsets') }
     if ($Mode -eq 'experimental') { $mustRun += @('TestFreeRDPCodecAV1','TestFreeRDPCodecAV2','TestFreeRDPCodecHEVC') }
     foreach ($test in $mustRun) {
         if ($listed -notcontains $test) { throw "Upstream test is absent: $test" }
