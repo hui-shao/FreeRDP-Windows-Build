@@ -113,7 +113,7 @@
         },
         {
           "name": "dav1d",
-          "version>=": "1.5.4",
+          "version>=": "1.5.4#1",
           "default-features": false
         },
         {

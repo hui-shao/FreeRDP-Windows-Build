@@ -107,6 +107,10 @@ def main():
             location = "NOASSERTION"
         ref = info["repositoryCommit"] if recipe.parent == recipe_sources[0] else lock["vcpkg"]["commit"]
         dependencies[name] = {"version": version, "features": record["Features"], "recipeCommit": ref}
+        if recipe.parent == recipe_sources[0]:
+            dependencies[name]["overlayPatches"] = {
+                patch.name: sha256(patch) for patch in sorted(recipe.glob("*.patch"))
+            }
         entries.append(package_entry(prefix + name, name, version, location,
                                      manifest.get("license") or ("LGPL-2.1-or-later" if name == "ffmpeg" else "NOASSERTION"),
                                      sourceInfo=f"vcpkg recipe at {ref}"))

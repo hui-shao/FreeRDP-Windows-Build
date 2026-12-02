@@ -56,16 +56,17 @@ jobs:
             vcpkg-x64-${{ inputs.mode }}-${{ steps.toolchain.outputs.abi }}-
             ${{ inputs.mode == 'experimental' && format('vcpkg-x64-portable-{0}-', steps.toolchain.outputs.abi) || '' }}
       - name: Install the locked Release dependencies
+        id: dependencies
         shell: pwsh
         env:
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\freerdp-vcpkg-cache,readwrite
         run: ./scripts/build.ps1 -Mode $env:BUILD_MODE -DependenciesOnly
       - name: Save trusted vcpkg binary archives
-        if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: '!cancelled() && steps.dependencies.conclusion != ''skipped'' && steps.cache.outputs.cache-hit != ''true'' && github.ref == ''refs/heads/main'' && github.event_name != ''pull_request'''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/freerdp-vcpkg-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+          key: ${{ steps.dependencies.outcome == 'success' && steps.cache.outputs.cache-primary-key || format('{0}-partial-{1}-{2}', steps.cache.outputs.cache-primary-key, github.run_id, github.run_attempt) }}
       - name: Fetch, configure and build the clients
         shell: pwsh
         run: |

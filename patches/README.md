@@ -25,6 +25,14 @@ AVM finder can use the installed headers and library directly.
 [AVM install macro](https://github.com/AOMediaCodec/avm/blob/966a7d7cd6fcf60360caf5dc413b2aeeb65e144d/cmake/avm_install.cmake) ·
 [FreeRDP Findavm](https://github.com/FreeRDP/FreeRDP/blob/3.34.1/cmake/Findavm.cmake)
 
+The dav1d overlay uses the pinned official vcpkg recipe with the upstream
+preprocessor fix for MSVC 19.52. The released source references the Clang
+`__has_include_next` builtin in a skipped condition, which the newer
+Microsoft preprocessor rejects. The backport supplies the same zero fallback
+as upstream and preserves the decoder and SIMD implementation.
+[dav1d fix](https://github.com/videolan/dav1d/commit/a34e0685b9111b9eb1d7835ea7bea5b425dced73) ·
+[Build failure and upstream import](https://bugzilla.mozilla.org/show_bug.cgi?id=2070894)
+
 The remaining Windows build integration is in `cmake/targets.cmake`. It
 installs the wfreerdp client DLL in the client component, adds the vcpkg
 BZip2 library for SDL3_ttf's static dependencies, and supplements the
