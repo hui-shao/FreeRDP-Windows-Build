@@ -38,6 +38,7 @@
       "version": "0.1.3#9",
       "file": "soxr-0.1.3-Source.tar.xz",
       "urls": [
+        "https://sources.buildroot.net/libsoxr/soxr-0.1.3-Source.tar.xz",
         "https://downloads.sourceforge.net/project/soxr/soxr-0.1.3-Source.tar.xz"
       ],
       "sha512": "f4883ed298d5650399283238aac3dbe78d605b988246bea51fa343d4a8ce5ce97c6e143f6c3f50a3ff81795d9c19e7a07217c586d4020f6ced102aceac46aaa8"
@@ -46,6 +47,7 @@
       "version": "3.100#17",
       "file": "lame-3.100.tar.gz",
       "urls": [
+        "https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz",
         "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz"
       ],
       "sha512": "0844b9eadb4aacf8000444621451277de365041cc1d97b7f7a589da0b7a23899310afd4e4d81114b9912aa97832621d20588034715573d417b2923948c08634b"

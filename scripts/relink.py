@@ -44,6 +44,8 @@ def main():
         if not argument.lower().endswith(".lib") or argument.startswith("/"):
             return argument
         path = Path(argument)
+        if path.name == argument and (vcpkg / path).is_file():
+            path = vcpkg / path
         path = (build / path).resolve()
         for prefix, directory in ((build, "freerdp-libs"), (vcpkg, "vcpkg-libs")):
             if path.is_relative_to(prefix) and path.is_file():
@@ -83,7 +85,10 @@ def main():
             if fragment["role"] == "flags":
                 flags.extend(option for option in options if option and not option.upper().startswith(
                     ("/OUT:", "/PDB:", "/MANIFEST", "/IMPLIB:")))
-        flags.extend(["/NOLOGO", "/MANIFEST:EMBED", "/MANIFESTINPUT:freerdp.manifest", f"/OUT:{names[name]}.exe"])
+        flags.extend([
+            "/NOLOGO", "/MANIFEST:EMBED", "/MANIFESTINPUT:freerdp.manifest",
+            "/LIBPATH:vcpkg-libs", f"/OUT:{names[name]}.exe",
+        ])
         for argument in flags + libraries:
             if re.search(r"[a-zA-Z]:[/\\]", argument):
                 raise ValueError(f"Link replay must use relative paths: {argument}")

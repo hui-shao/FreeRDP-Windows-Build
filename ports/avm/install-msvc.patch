@@ -1,0 +1,14 @@
+diff --git a/cmake/avm_install.cmake b/cmake/avm_install.cmake
+--- a/cmake/avm_install.cmake
++++ b/cmake/avm_install.cmake
+@@ -34,4 +34,9 @@
+ macro(setup_avm_install_targets)
+-  if(NOT (MSVC OR XCODE))
++  if(MSVC)
++    include(GNUInstallDirs)
++    install(FILES ${AVM_INSTALL_INCS}
++            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/avm")
++    install(TARGETS avm ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
++  elseif(NOT XCODE)
+     include("GNUInstallDirs")
+     set(AVM_PKG_CONFIG_FILE "${AVM_CONFIG_DIR}/avm.pc")
