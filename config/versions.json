@@ -8,13 +8,7 @@
     "historicalArtifacts": {
       "3.31.1": {
         "tagObject": "7d4c92dc842ac71713095bcbac5d6c35611dcde7",
-        "commit": "63b948ca5cb94307fd5444ee6e73927a41ccdab4",
-        "buildPatch": {
-          "file": "patches/0002-freerdp-3.31.1-media-foundation-msvc.patch",
-          "scope": "Media Foundation decoder syntax, declaration types, and stride return",
-          "upstreamCommit": "3b6fa6fb4f5974dcfc663a68acbb7a7747104edd",
-          "upstreamPullRequest": "https://github.com/FreeRDP/FreeRDP/pull/13389"
-        }
+        "commit": "63b948ca5cb94307fd5444ee6e73927a41ccdab4"
       }
     }
   },

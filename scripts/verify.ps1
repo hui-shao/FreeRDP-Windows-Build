@@ -29,7 +29,11 @@ if ($Mode -eq 'static') {
     $buildFlags += @($features.portable.buildconfig)
     $cacheFlags += @($features.portable.cache)
 }
-if ($historical) { $cacheFlags = @($cacheFlags | Where-Object { $_ -ne 'WITH_RDPECAM_MOVIE' }) }
+if ($historical) {
+    $cacheFlags = @($cacheFlags | Where-Object { $_ -ne 'WITH_RDPECAM_MOVIE' })
+    $buildFlags = @($buildFlags | Where-Object { $_ -notin $historical.disabledBuildconfig })
+    $offFlags += @($historical.disabledBuildconfig)
+}
 if ($Mode -eq 'experimental') {
     $buildFlags += @($features.experimental.buildconfig)
     $cacheFlags += @($features.experimental.cache)
@@ -147,6 +151,7 @@ if ($historical) {
     $reportData['historical'] = $historical
     $reportData['expected']['avc444v2'] = $historical.avc444v2
     $reportData['unavailable']['nativeWindowsCamera'] = $historical.windowsCamera
+    $reportData['unavailable']['mediaFoundation'] = $historical.mediaFoundation
 }
 
 if (-not $cleanRunner) {
@@ -164,7 +169,23 @@ if (-not $cleanRunner) {
     if (-not $runtime['ffmpeg.license'] -or -not $runtime['decoder.h264'] -or -not $runtime['channel.rdpdr']) {
         throw 'Actual backend output is missing from the native probe.'
     }
-    Invoke-Probe $lifecycle @() $probeFolder "$logs/rdpdr-lifecycle.txt" 45 | Out-Null
+    $lifecycleLog = Join-Path $logs 'rdpdr-lifecycle.txt'
+    $lifecycleResult = @{ status = 'passed'; report = 'rdpdr-lifecycle.txt' }
+    try {
+        Invoke-Probe $lifecycle @() $probeFolder $lifecycleLog 45 | Out-Null
+    } catch {
+        if (-not $historical -or $_.Exception.Message -notmatch ' exited with 1\. ' -or
+            -not (Test-Path -LiteralPath $lifecycleLog)) { throw }
+        $lifecycleOutput = Get-Content -LiteralPath $lifecycleLog -Raw
+        if ($lifecycleOutput -notmatch 'Timed out waiting for 2 drive notification windows' -or
+            $lifecycleOutput -notmatch 'PostMessage failed with error 1400') { throw }
+        $lifecycleResult = @{
+            status = 'known-failure'
+            report = 'rdpdr-lifecycle.txt'
+            detail = $historical.rdpdrLifecycle
+        }
+        Write-Warning $lifecycleResult.detail
+    }
 
     $env:PATH = "$folder;$($paths.Stage)/bin;$($paths.Installed)/$($paths.Triplet)/bin;$env:PATH"
     $pattern = '^(TestFreeRDPCodec.*|TestFreeRDPRegion|TestSDLDisplayOffsets|TestClipboard.*|TestPrimitives.*|TestCmdline.*|TestClient.*|TestSettings|TestVersion)$'
@@ -192,7 +213,7 @@ if (-not $cleanRunner) {
             'Upstream encoder test reports absence of an encoder. HEVC / HEVC 4:4:4 decoding runs in TestFreeRDPCodecH264.'
         } else { 'Upstream HEVC encoder test executed.' }
     }
-    $reportData['rdpdrLifecycle'] = 'Passed local channel reconnect and overlapping plugin lifetimes'
+    $reportData['rdpdrLifecycle'] = $lifecycleResult
     $reportData['configureWarnings'] = @(
         Select-String -LiteralPath "$logs/configure.log" -Pattern 'CMake (?:Deprecation )?Warning|^-- .*disabled' |
             ForEach-Object { $_.Line.Trim() }

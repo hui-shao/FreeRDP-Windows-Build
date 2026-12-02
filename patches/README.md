@@ -17,13 +17,6 @@ The [SDL3_image port patch](https://github.com/microsoft/vcpkg/blob/9eec002df1cd
 provides the condition in its WebP dependency lookup.
 No matching FreeRDP issue or PR was found when investigating the failure.
 
-`0002-freerdp-3.31.1-media-foundation-msvc.patch` is the upstream fix for the
-3.31.1 Media Foundation decoder's stray closing brace, missing declaration
-types and incorrect stride offset return. Both Windows builds hit MSVC C2059
-in `h264_mf.c` with Media Foundation enabled. The patch applies to the pinned
-3.31.1 tag only and keeps that decoder enabled. [FreeRDP PR #13389](https://github.com/FreeRDP/FreeRDP/pull/13389) ·
-[Upstream commit](https://github.com/FreeRDP/FreeRDP/commit/3b6fa6fb4f5974dcfc663a68acbb7a7747104edd)
-
 The AVM overlay's `install-msvc.patch` adds the public headers and static
 library to the native MSVC install target. The pinned AVM's installation
 macro skips MSVC, so vcpkg could configure it but could not invoke the

@@ -69,7 +69,7 @@ Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static
 ## 维护
 
 - 在 **Build FreeRDP for Windows** 中选择模式、正式版本、官方 `master` 或提交。当前构建配置的基线为 3.34.1。手动触发默认只生成 Actions 产物。稳定发行需要两个稳定模式通过验证。
-- 构建官方 3.31.1 时，填写 `3.31.1`，选择 `stable` 并关闭 `publish`，再从 Actions 运行页下载 `client-static` 和 `client-portable`。旧版音频使用 WinMM，Windows 平台没有摄像头后端，Portable 使用进程内 WebView。
+- 构建官方 3.31.1 时，填写 `3.31.1`，选择 `stable` 并关闭 `publish`，再从 Actions 运行页下载 `client-static` 和 `client-portable`。此配置使用 WinMM 音频、FFmpeg 和 OpenH264，Portable 使用进程内 WebView。报告记录旧版 RDPDR 重连测试失败。该标签的 Media Foundation 解码器存在编译错误，编码器尚未实现。 [上游编译修复](https://github.com/FreeRDP/FreeRDP/pull/13389) · [编码器状态修复](https://github.com/FreeRDP/FreeRDP/commit/c3f45e48181dcf7658faef7abfba99442b0cae5b)
 - `main` 上的构建变更会触发验证和缺失发行的发布。PR 以只读权限验证。定时任务检查上游 Latest，同一配置对已尝试版本不会持续重编，失败可以手动重跑。
 - 依赖更新通过 PR 审核。更新 `config/versions.json`、`vcpkg.json` 和相关 triplet 后，检查构建配置、对应源码、许可证和静态重新链接。已有 Release 会保留。
 - Windows Runner 镜像更新后，Runner 系列、工具版本和 triplet 一致时可恢复 vcpkg 缓存。Experimental 也可恢复 Portable 缓存。vcpkg 会逐包核验 ABI。缓存按 GitHub 规则在连续七天未访问后自然过期，冷编译按依赖锁定版本构建。
