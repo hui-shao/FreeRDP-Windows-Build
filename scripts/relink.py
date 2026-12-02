@@ -76,6 +76,12 @@ def main():
         if not objects:
             raise ValueError(f"No COFF inputs for {name}")
 
+        # The file API's link flags can include the compiler driver's flags.
+        # LINK consumes the already compiled objects and their CRT directives.
+        compile_flags = set()
+        for group in detail["compileGroups"]:
+            for fragment in group.get("compileCommandFragments", []):
+                compile_flags.update(windows_arguments(fragment["fragment"]))
         libraries = []
         flags = []
         for fragment in detail["link"]["commandFragments"]:
@@ -83,8 +89,11 @@ def main():
             if fragment["role"] == "libraries":
                 libraries.extend(stage_library(option) for option in options)
             if fragment["role"] == "flags":
-                flags.extend(option for option in options if option and not option.upper().startswith(
-                    ("/OUT:", "/PDB:", "/MANIFEST", "/IMPLIB:")))
+                flags.extend(
+                    option for option in options if option and option not in compile_flags
+                    and option.lstrip("/-").upper() not in {"MT", "MTD", "MD", "MDD"}
+                    and not option.upper().startswith(("/OUT:", "/PDB:", "/MANIFEST", "/IMPLIB:"))
+                )
         flags.extend([
             "/NOLOGO", "/MANIFEST:EMBED", "/MANIFESTINPUT:freerdp.manifest",
             "/LIBPATH:vcpkg-libs", f"/OUT:{names[name]}.exe",
