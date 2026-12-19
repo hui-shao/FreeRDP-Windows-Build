@@ -9,6 +9,38 @@ param(
 )
 
 . "$PSScriptRoot/common.ps1"
+
+function Invoke-HevcEncoderTest([string] $Build, [string] $Logs, [string] $Commit) {
+    $report = 'ctest-hevc-encoder.xml'
+    $failure = $null
+    try {
+        Invoke-Checked ctest @('--test-dir', $Build, '--no-tests=error', '--output-on-failure',
+            '--timeout', '180', '--test-output-size-failed', '0', '-R', '^TestFreeRDPCodecHEVC$',
+            '--output-junit', "$Logs/$report") "$Logs/ctest-hevc-encoder.log" | Out-Host
+    } catch {
+        if ($LASTEXITCODE -ne 8 -or $Commit -ne '61927fa6a2a2176434cf9135bb70a0081da05e48') { throw }
+        $failure = $_
+    }
+
+    [xml]$junit = Get-Content -LiteralPath "$Logs/$report" -Raw
+    $test = $junit.SelectSingleNode("//testcase[@name='TestFreeRDPCodecHEVC']")
+    if (-not $test -or $test.status -eq 'notrun' -or $test.SelectSingleNode('skipped')) {
+        throw 'The upstream HEVC encoder test did not run.'
+    }
+    if ($failure) {
+        if (-not $test.SelectSingleNode('failure') -or
+            $test.InnerText -notmatch 'HEVC 4:2:0: the stream''s chroma_format_idc is -1, want 1' -or
+            $test.InnerText -notmatch 'HEVC 4:4:4: the stream''s chroma_format_idc is -1, want 3') { throw $failure }
+        $detail = 'FreeRDP 3.35.0 selects the Media Foundation H.264 encoder for HEVC. The client HEVC decoder fixtures must pass independently.'
+        Write-Warning $detail
+        return @{ status = 'known-upstream-encoder-failure'; detail = $detail; report = $report }
+    }
+    $status = if ($test.InnerText -match 'no HEVC encoder|no encoder or decoder|no subsystem takes this profile') {
+        'encoder-unavailable-for-at-least-one-profile'
+    } else { 'passed' }
+    return @{ status = $status; report = $report }
+}
+
 $paths = Get-BuildPaths $Mode $OutputRoot
 $features = Read-Json "$RepositoryRoot/config/features.json"
 $historical = $features.historical[[string]$ExpectedVersion]
@@ -191,15 +223,41 @@ if (-not $cleanRunner) {
 
     $env:PATH = "$folder;$($paths.Stage)/bin;$($paths.Installed)/$($paths.Triplet)/bin;$env:PATH"
     $pattern = '^(TestFreeRDPCodec.*|TestFreeRDPRegion|TestSDLDisplayOffsets|TestClipboard.*|TestPrimitives.*|TestCmdline.*|TestClient.*|TestSettings|TestVersion)$'
-    $listed = (Invoke-Checked ctest @('--test-dir', $paths.Build, '--show-only=json-v1', '-R', $pattern) | Out-String | ConvertFrom-Json).tests.name
+    $selection = @('-R', $pattern)
     $mustRun = @('TestFreeRDPCodecH264','TestFreeRDPCodecProgressive','TestFreeRDPCodecRemoteFX','TestClipboardFormats')
     if (-not $historical) { $mustRun += @('TestFreeRDPCodecAudio','TestSDLDisplayOffsets') }
-    if ($Mode -eq 'experimental') { $mustRun += @('TestFreeRDPCodecAV1','TestFreeRDPCodecAV2','TestFreeRDPCodecHEVC') }
+    if ($Mode -eq 'experimental') {
+        $mustRun += @('TestFreeRDPCodecAV1','TestFreeRDPCodecAV2')
+        $selection += @('-E', '^TestFreeRDPCodecHEVC$')
+    }
+    $listed = (Invoke-Checked ctest (@('--test-dir', $paths.Build, '--show-only=json-v1') + $selection) |
+        Out-String | ConvertFrom-Json).tests.name
     foreach ($test in $mustRun) {
         if ($listed -notcontains $test) { throw "Upstream test is absent: $test" }
     }
-    Invoke-Checked ctest @('--test-dir', $paths.Build, '--no-tests=error', '--output-on-failure',
-        '--timeout', '180', '-R', $pattern, '--output-junit', "$logs/ctest.xml") "$logs/ctest.log"
+    $softwareCodecTests = $Mode -eq 'experimental' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted'
+    $ffmpegConfig = $null
+    $previousConfig = $null
+    try {
+        if ($softwareCodecTests) {
+            # FreeRDP reads the Windows user profile for its FFmpeg settings.
+            $configDirectory = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'freerdp'
+            New-Item -ItemType Directory -Path $configDirectory -Force | Out-Null
+            $configPath = Join-Path $configDirectory 'ffmpeg.json'
+            if (Test-Path -LiteralPath $configPath) { $previousConfig = [IO.File]::ReadAllBytes($configPath) }
+            $ffmpegConfig = $configPath
+            Write-Json $ffmpegConfig @{ useHwDecoder = $false; useHwEncoder = $false }
+            Copy-Item -LiteralPath $ffmpegConfig -Destination "$logs/ctest-ffmpeg.json"
+        }
+        Invoke-Checked ctest (@('--test-dir', $paths.Build, '--no-tests=error', '--output-on-failure',
+            '--timeout', '180', '--test-output-size-passed', '0', '--output-junit', "$logs/ctest.xml") + $selection) "$logs/ctest.log"
+        if ($Mode -eq 'experimental') { $hevcEncoder = Invoke-HevcEncoderTest $paths.Build $logs $ExpectedCommit }
+    } finally {
+        if ($ffmpegConfig) {
+            if ($null -ne $previousConfig) { [IO.File]::WriteAllBytes($ffmpegConfig, $previousConfig) }
+            else { Remove-Item -LiteralPath $ffmpegConfig -ErrorAction SilentlyContinue }
+        }
+    }
     [xml]$junit = Get-Content -LiteralPath "$logs/ctest.xml" -Raw
     foreach ($test in $mustRun) {
         $element = $junit.SelectSingleNode("//testcase[@name='$test']")
@@ -210,10 +268,13 @@ if (-not $cleanRunner) {
     $reportData['runtime'] = $runtime
     $reportData['ctest'] = @{ count = @($listed).Count; required = $mustRun; tests = @($listed); report = 'ctest.xml' }
     if ($Mode -eq 'experimental') {
-        $hevcEncoderTest = $junit.SelectSingleNode("//testcase[@name='TestFreeRDPCodecHEVC']")
-        $reportData['ctest']['hevcEncoder'] = if ($hevcEncoderTest.InnerText -match 'no HEVC encoder in this build') {
-            'Upstream encoder test reports absence of an encoder. HEVC / HEVC 4:4:4 decoding runs in TestFreeRDPCodecH264.'
-        } else { 'Upstream HEVC encoder test executed.' }
+        $decoderTest = $junit.SelectSingleNode("//testcase[@name='TestFreeRDPCodecH264']")
+        if ($decoderTest.InnerText -match 'no HEVC (?:4:4:4 )?decoder available, skipping') {
+            throw 'The upstream test skipped a required HEVC decoder fixture.'
+        }
+        $reportData['ctest']['hevcDecoder'] = 'HEVC 4:2:0 and 4:4:4 fixtures passed in TestFreeRDPCodecH264.'
+        $reportData['ctest']['hevcEncoder'] = $hevcEncoder
+        if ($softwareCodecTests) { $reportData['ctest']['ffmpegProfile'] = 'software on GitHub-hosted Windows' }
     }
     $reportData['rdpdrLifecycle'] = $lifecycleResult
     $reportData['configureWarnings'] = @(

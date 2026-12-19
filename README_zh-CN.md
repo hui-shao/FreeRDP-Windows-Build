@@ -82,4 +82,6 @@ pwsh -File scripts/package.ps1 -Mode static
 
 Windows CI 构建上游编解码、显示、剪贴板、WinPR 工具和客户端测试程序。WinPR 独立的 `TestPath` 测试在 Windows DLL 构建中无法链接已弃用的 `PathCchFindExtensionA`，未列入验收测试。vcpkg port 的未用变量提示保留在依赖日志中。FreeRDP 配置日志保留可选 Cairo、systemd、V4L 探测和 GNU 编译器选项探测的结果。
 
+Experimental 在 GitHub 托管的 Windows Runner 上使用 FreeRDP 的软件解码配置运行测试。原生探针核验 FFmpeg 硬件接口已编译，HEVC 4:2:0 和 4:4:4 的像素比对测试必须通过。HEVC 编码往返测试有独立报告。3.35.0 的 Media Foundation 后端会将 HEVC 编码请求交给 H.264 编码器，导致 HEVC 码流检查失败。 [FreeRDP 3.35.0 的 Media Foundation 源码](https://github.com/FreeRDP/FreeRDP/blob/3.35.0/libfreerdp/codec/h264_mf.c#L2021-L2036)
+
 构建日志位于 `out/<mode>/logs/`，产物位于 `out/<mode>/dist/`。满足条件的私有 Enterprise Cloud 仓库可设置 Actions 变量 `ENABLE_PRIVATE_ATTESTATIONS=true`。
