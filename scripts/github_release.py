@@ -18,6 +18,7 @@ UPSTREAM = "/repos/FreeRDP/FreeRDP"
 TAG = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 SHA = re.compile(r"[0-9a-f]{40}")
 ROOT = Path(__file__).resolve().parent.parent
+MAX_UPSTREAM_ATTEMPTS = 2
 
 
 def request(path, *, method="GET", payload=None, file=None, missing=False):
@@ -61,24 +62,42 @@ def is_ancestor(base, commitish):
     return comparison["merge_base_commit"]["sha"] == base and comparison["status"] in {"ahead", "identical"}
 
 
-def resolve_tag(tag, locked):
-    if not TAG.fullmatch(tag) or semver(tag) < semver(locked["tag"]):
-        raise ValueError(f"Use an official stable FreeRDP version >= {locked['tag']}.")
-    release = request(f"{UPSTREAM}/releases/tags/{tag}")
-    if release["draft"] or release["prerelease"] or release["tag_name"] != tag:
+def resolve_tag(release):
+    tag = release["tag_name"]
+    if not TAG.fullmatch(tag) or release["draft"] or release["prerelease"]:
         raise ValueError(f"FreeRDP {tag} is not a published stable release.")
     ref = request(f"{UPSTREAM}/git/ref/tags/{tag}")["object"]
     if ref["type"] != "tag":
         raise ValueError(f"Expected an annotated release tag for {tag}.")
     tag_object = request(f"{UPSTREAM}/git/tags/{ref['sha']}")
-    if not tag_object["verification"]["verified"] or tag_object["object"]["type"] != "commit":
+    if (tag_object["tag"] != tag or not tag_object["verification"]["verified"]
+            or tag_object["object"]["type"] != "commit"):
         raise ValueError(f"GitHub did not verify the signature on official tag {tag}.")
-    commit = tag_object["object"]["sha"]
-    if tag == locked["tag"] and (commit != locked["commit"] or ref["sha"] != locked["tagObject"]):
-        raise ValueError("The official tag has changed since the build lock was reviewed.")
-    if not is_ancestor(locked["commit"], commit):
-        raise ValueError("The release does not descend from the reviewed FreeRDP baseline.")
-    return tag, ref["sha"], commit, "GitHub verified annotated tag"
+    return {"tag": tag, "tag_object": ref["sha"], "commit": tag_object["object"]["sha"],
+            "signature": "GitHub verified annotated tag"}
+
+
+def resolve_source(requested):
+    if not requested:
+        return resolve_tag(request(f"{UPSTREAM}/releases/latest"))
+    if TAG.fullmatch(requested):
+        release = request(f"{UPSTREAM}/releases/tags/{requested}")
+        if release["tag_name"] != requested:
+            raise ValueError(f"The upstream release did not match the requested tag {requested}.")
+        return resolve_tag(release)
+
+    branch = read_json(ROOT / "config" / "versions.json")["freerdp"]["developmentBranch"]
+    if requested == branch:
+        commit = request(f"{UPSTREAM}/git/ref/heads/{branch}")["object"]["sha"]
+    elif SHA.fullmatch(requested):
+        commit = requested
+        if not is_ancestor(commit, branch):
+            raise ValueError("The commit is not an ancestor of the official development branch.")
+    else:
+        raise ValueError("Select an official stable version, the upstream development branch or a full commit SHA.")
+    verification = request(f"{UPSTREAM}/git/commits/{commit}")["verification"]
+    signature = "GitHub verified commit" if verification["verified"] else "Official branch ancestry only"
+    return {"tag": "", "tag_object": "", "commit": commit, "signature": signature}
 
 
 def target_repo():
@@ -106,69 +125,43 @@ def outputs(values):
 
 
 def plan():
-    lock = read_json(ROOT / "config" / "versions.json")["freerdp"]
-    scheduled = os.environ.get("CHECK_LATEST") == "true"
+    check_upstream = os.environ.get("CHECK_LATEST") == "true"
     event = os.environ.get("GITHUB_EVENT_NAME")
     mode = os.environ.get("REQUESTED_MODES") or "all"
     requested_publish = os.environ.get("REQUESTED_PUBLISH") == "true"
-    requested = os.environ.get("REQUESTED_SOURCE") or lock["tag"]
-    if scheduled:
-        release = request(f"{UPSTREAM}/releases/latest")
-        requested = release["tag_name"]
-        if not TAG.fullmatch(requested) or release["prerelease"] or release["draft"]:
-            raise ValueError("The upstream Latest response did not identify a stable release.")
-
-    historical = lock["historicalArtifacts"].get(requested)
-    if historical:
-        if scheduled or event != "workflow_dispatch" or requested_publish:
-            raise ValueError(f"FreeRDP {requested} is available only as a manually requested CI artifact.")
-        if mode == "experimental":
-            raise ValueError(f"FreeRDP {requested} uses the historical Static and Portable configurations.")
-        tag, tag_object, commit, signature = resolve_tag(requested, {**historical, "tag": requested})
-        stable_tag = experimental_tag = ""
-    elif TAG.fullmatch(requested):
-        tag, tag_object, commit, signature = resolve_tag(requested, lock)
-        stable_tag = f"freerdp-{tag}"
-        experimental_tag = f"{stable_tag}-experimental"
-    elif requested == lock["developmentBranch"] or SHA.fullmatch(requested):
-        branch = lock["developmentBranch"]
-        commit = requested if SHA.fullmatch(requested) else request(f"{UPSTREAM}/git/ref/heads/{branch}")["object"]["sha"]
-        if not is_ancestor(commit, branch):
-            raise ValueError("The commit is not an ancestor of the official development branch.")
-        if not is_ancestor(lock["commit"], commit):
-            raise ValueError("The commit predates the supported upstream baseline.")
-        tag, tag_object, stable_tag = "", "", ""
-        experimental_tag = f"freerdp-commit-{commit[:12]}-experimental"
-        verification = request(f"{UPSTREAM}/git/commits/{commit}")["verification"]
-        signature = "GitHub verified commit" if verification["verified"] else "Official branch ancestry only"
-    else:
-        raise ValueError("Select an official stable version, the upstream development branch or a full commit SHA.")
+    source = resolve_source(None if check_upstream else os.environ.get("REQUESTED_SOURCE"))
+    tag, commit = source["tag"], source["commit"]
+    stable_tag = f"freerdp-{tag}" if tag else ""
+    release_base = stable_tag or f"freerdp-commit-{commit[:12]}"
+    experimental_tag = f"{release_base}-experimental"
 
     stable = {"all": ["static", "portable"], "stable": ["static", "portable"],
               "static": ["static"], "portable": ["portable"], "experimental": []}[mode]
-    experiment = not historical and mode in {"all", "experimental"}
+    experiment = mode in {"all", "experimental"}
     trusted = os.environ.get("GITHUB_REF") == "refs/heads/main" and event != "pull_request"
-    publish = not historical and trusted and (scheduled or requested_publish or event == "push")
+    publish = trusted and (check_upstream or requested_publish or event == "push")
 
     attempt = ""
-    if scheduled:
+    if check_upstream:
         if release_at(stable_tag):
             stable = []
         if release_at(experimental_tag):
             experiment = False
-        attempt = f"upstream-{tag}-{os.environ['GITHUB_SHA']}"
-        previous = request(f"{target_repo()}/actions/artifacts?{urllib.parse.urlencode({'name': attempt, 'per_page': 10})}")
-        if any(not item["expired"] for item in previous["artifacts"]):
-            print("This tag was already scheduled for this build configuration. Manual dispatch can retry.")
-            stable, experiment = [], False
-        if not stable and not experiment:
-            attempt = ""
-        else:
-            (Path(os.environ["RUNNER_TEMP"]) / "upstream-attempt.txt").write_text(
-                f"{tag}\n{commit}\n{os.environ['GITHUB_SHA']}\n", encoding="utf-8"
-            )
+        if stable or experiment:
+            build_commit = os.environ["GITHUB_SHA"]
+            attempt_name = f"upstream-{tag}-{build_commit}"
+            query = urllib.parse.urlencode({"name": attempt_name, "per_page": 10})
+            previous = request(f"{target_repo()}/actions/artifacts?{query}")
+            if sum(not item["expired"] for item in previous["artifacts"]) >= MAX_UPSTREAM_ATTEMPTS:
+                print("The upstream check reached the retry limit. The build workflow can retry this source manually.")
+                stable, experiment = [], False
+            else:
+                attempt = attempt_name
+                (Path(os.environ["RUNNER_TEMP"]) / "upstream-attempt.txt").write_text(
+                    f"{tag}\n{commit}\n{build_commit}\n", encoding="utf-8"
+                )
 
-    outputs({"tag": tag, "tag_object": tag_object, "commit": commit, "signature": signature,
+    outputs({**source,
              "stable_modes": stable, "experimental": experiment, "stable_tag": stable_tag,
              "experimental_tag": experimental_tag, "attempt": attempt,
              "publish_stable": publish and bool(tag) and len(stable) == 2,
@@ -289,6 +282,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("plan")
+    source = commands.add_parser("source")
+    source.add_argument("--source")
     for command in ("assemble", "publish"):
         sub = commands.add_parser(command)
         sub.add_argument("--channel", choices=("stable", "experimental"), required=True)
@@ -300,6 +295,8 @@ def main():
     args = parser.parse_args()
     if args.command == "plan":
         plan()
+    elif args.command == "source":
+        print(json.dumps(resolve_source(args.source)))
     elif not re.fullmatch(r"freerdp-(?:\d+\.\d+\.\d+|commit-[a-f0-9]{12})(?:-experimental)?", args.tag) or not SHA.fullmatch(args.commit):
         raise ValueError("Invalid planned release tag or commit")
     elif args.command == "assemble":

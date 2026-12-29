@@ -2,7 +2,7 @@
 
 [简体中文](README_zh-CN.md) · [Releases](../../releases) · [Builds](../../actions)
 
-Native Windows x64 builds of [FreeRDP](https://github.com/FreeRDP/FreeRDP) using MSVC, the Windows SDK, CMake, Ninja, and pinned vcpkg ports. The default source is the verified FreeRDP 3.34.1 tag. Each release links to its build report and records the exact source commit.
+Native Windows x64 builds using MSVC, the Windows SDK, CMake, Ninja, and pinned vcpkg ports. Builds resolve the latest official stable FreeRDP release by default and verify its signed tag. Each release links to its build report and records the exact source commit. [FreeRDP upstream releases](https://github.com/FreeRDP/FreeRDP/releases/latest)
 
 ## Packages
 
@@ -35,7 +35,7 @@ The table describes the configured modes. The release's `buildconfig-*.json` fil
 | AV1 (libaom and dav1d), AV2 (AVM including 4:4:4), HEVC and Azure GFX | — | — | Yes |
 | FFmpeg hardware paths, OpenCL loader, client UDP, experimental DSP | — | — | Yes |
 
-SWScale takes precedence over Cairo in FreeRDP 3.34.1. The build selects SWScale. The official libyuv port omits its assembly optimizations with MSVC. AVM uses the upstream CI profile with TensorFlow Lite encoder search heuristics disabled. [libyuv MSVC limitation](https://github.com/microsoft/vcpkg/issues/28446) · [AVM build profiles](https://github.com/AOMediaCodec/avm/blob/966a7d7cd6fcf60360caf5dc413b2aeeb65e144d/.github/workflows/common-builds-reusable.yaml)
+The build selects SWScale for scaling. The official libyuv port omits its assembly optimizations with MSVC. AVM uses the upstream CI profile with TensorFlow Lite encoder search heuristics disabled. [libyuv MSVC limitation](https://github.com/microsoft/vcpkg/issues/28446) · [AVM build profiles](https://github.com/AOMediaCodec/avm/blob/966a7d7cd6fcf60360caf5dc413b2aeeb65e144d/.github/workflows/common-builds-reusable.yaml)
 
 The upstream FFmpeg DSP filters several audio formats in the stable profile. Experimental exposes the available GSM-MS decoder. The FFmpeg package contains MP3 support, but the FreeRDP DSP does not map RDP MP3 to it. The upstream Windows build disables serial and parallel port redirection. Windows camera redirection offers the FFmpeg movie add-in. A native Windows camera capture backend is unavailable in this source.
 
@@ -62,8 +62,8 @@ Run the same commands with `wfreerdp.exe` for the native client. Use the client'
 For a downloaded file, compare its SHA-256 against `SHA256SUMS.txt` from the same release.
 
 ```powershell
-Get-FileHash .\freerdp-3.34.1-windows-x64-static.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static.zip'
+Get-FileHash .\freerdp-*-windows-x64-static.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-.*-windows-x64-static\.zip$'
 ```
 
 If the build report records a GitHub Artifact Attestation, verify it with a GitHub-compatible Sigstore verification tool and bind the expected repository and workflow identity. GitHub documents the verification and required account access. Private attestations require GitHub Enterprise Cloud. The workflow uses hashes, source pins, and run references on unsupported private plans. Provenance describes the build that produced a file. [GitHub artifact attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
@@ -72,10 +72,9 @@ These builds use FFmpeg under LGPL 2.1 or later. The corresponding source ZIP co
 
 ## Maintain or build locally
 
-- Use **Build FreeRDP for Windows** to select a mode, a stable tag, the official `master` branch, or an official commit. The initial build configuration supports source descending from the baseline or stable tags at or above 3.34.1. Stable release publication requires both stable modes and a verified official release. Manual builds have publication off by default.
-- To build official 3.31.1, enter `3.31.1`, select `stable`, and leave `publish` off. Download `client-static` and `client-portable` from the Actions run. This profile uses WinMM for audio, FFmpeg and OpenH264 for H.264, and in-process WebView for Portable. The report records the old RDPDR reconnect test failure. The Media Foundation backend in that tag has a build error and an unimplemented encoder. [Decoder build fix](https://github.com/FreeRDP/FreeRDP/pull/13389) · [Encoder stub fix](https://github.com/FreeRDP/FreeRDP/commit/c3f45e48181dcf7658faef7abfba99442b0cae5b)
-- A push to `main` validates all three modes and can publish missing releases. Pull requests validate build changes with read-only permissions. The scheduled workflow checks the official Latest release and records attempted versions so failed builds can be retried manually or after a build configuration change.
-- Review `config/versions.json`, `vcpkg.json`, `triplets/` and the upstream CMake changes in a pull request before changing the default source or registry pin. Add coverage or adjust the feature policy only with upstream evidence. Release publication preserves existing assets.
+- **Build FreeRDP for Windows** uses the latest official stable release when the source field is blank. To select a source explicitly, enter a stable tag, the official `master` branch, or a commit on that branch. All sources must pass the current feature requirements. Manual builds have publication off by default. Stable publication requires both stable modes and a verified official release.
+- A push to `main` validates all three modes and can publish missing releases. Pull requests validate build changes with read-only permissions. The scheduled workflow builds missing release channels and allows two attempts per upstream tag and build commit while the attempt records are retained. The build workflow supports a manual retry with an explicit source.
+- Review changes to `config/versions.json`, `vcpkg.json`, `triplets/` and upstream CMake in a pull request before updating dependency pins. Add coverage or adjust the feature policy with upstream evidence.
 - Windows builds can restore vcpkg archives across runner image updates when the runner family, tool versions and triplets match. Experimental can also restore Portable archives. vcpkg validates each package's ABI before reuse. Caches follow GitHub's expiry after seven days of inactivity. A cold build uses the pinned dependency versions.
 - On a Windows x64 build machine with Visual Studio C++ tools, PowerShell 7, Git, Python 3.11+, CMake 3.26+ and Ninja, use a path without spaces for the FFmpeg port. Run the build and package scripts in sequence.
 
@@ -86,6 +85,6 @@ pwsh -File scripts/package.ps1 -Mode static
 
 Windows CI builds the upstream codec, display, clipboard, WinPR utility, and client test programs. The standalone WinPR `TestPath` suite has an upstream Windows DLL link issue involving the deprecated `PathCchFindExtensionA` symbol and is outside the selected suite. May-be-unused variables in pinned vcpkg ports are reported in the port logs. The FreeRDP configure logs also retain the upstream's optional Cairo, systemd, and V4L detection and GNU compiler-flag probes.
 
-Experimental uses FreeRDP's software decode settings during codec tests on GitHub-hosted Windows runners. The native probe verifies that the FFmpeg hardware interfaces are compiled in. The upstream pixel checks for HEVC 4:2:0 and 4:4:4 must pass. The HEVC encoder round trip has a separate report. In 3.35.0 the Media Foundation backend supplies an H.264 encoder for HEVC requests, which fails the HEVC stream check. [FreeRDP 3.35.0 Media Foundation source](https://github.com/FreeRDP/FreeRDP/blob/3.35.0/libfreerdp/codec/h264_mf.c#L2021-L2036)
+Experimental uses FreeRDP's software decode settings during codec tests on GitHub-hosted Windows runners. The native probe verifies FFmpeg HEVC decoder initialization and the compiled hardware interfaces. The upstream HEVC 4:2:0 and 4:4:4 pixel checks must run and pass. When upstream provides the HEVC encoder round trip, its result is recorded in `ctest-hevc-encoder.xml` and the build report. A completed encoder test failure is recorded as a diagnostic for this client distribution. CTest execution errors and client test failures block publication.
 
 Build logs are in `out/<mode>/logs/` and assets in `out/<mode>/dist/`. Client codec tests and clean-runner startup checks are required for release. A supporting private Enterprise Cloud repository can enable provenance via the Actions variable `ENABLE_PRIVATE_ATTESTATIONS=true`.

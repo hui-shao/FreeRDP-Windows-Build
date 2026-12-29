@@ -1,5 +1,5 @@
 name: Build FreeRDP for Windows
-run-name: Windows x64 · ${{ inputs.source || (inputs.check_latest && 'latest upstream' || 'locked release') }} · ${{ inputs.modes || 'all' }}
+run-name: Windows x64 · ${{ inputs.source || 'latest upstream' }} · ${{ inputs.modes || 'all' }}
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Official stable version, upstream master, or a complete official commit
+        description: Official stable tag, upstream master, or an official commit SHA. Blank uses the latest stable release.
         type: string
       modes:
         description: Builds to run
@@ -62,6 +62,7 @@ jobs:
         run: |
           python3 -m compileall -q scripts
           for f in config/*.json vcpkg.json ports/*/vcpkg.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
+          python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/github_release.py plan
       - name: Record the scheduled attempt
         if: steps.source.outputs.attempt != ''

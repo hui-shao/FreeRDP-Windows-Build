@@ -22,6 +22,12 @@ function Invoke-Checked([string] $Program, [string[]] $ArgumentList, [string] $L
     }
 }
 
+function Resolve-UpstreamSource([string] $Source) {
+    $arguments = @("$RepositoryRoot/scripts/github_release.py", 'source')
+    if ($Source) { $arguments += @('--source', $Source) }
+    Invoke-Checked python $arguments | ConvertFrom-Json -AsHashtable
+}
+
 function Get-Sha256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }

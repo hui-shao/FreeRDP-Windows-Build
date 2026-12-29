@@ -7,20 +7,21 @@ param(
 )
 
 . "$PSScriptRoot/common.ps1"
-$source = (Read-Json "$RepositoryRoot/config/versions.json").freerdp
+$repository = (Read-Json "$RepositoryRoot/config/versions.json").freerdp.repository
 if (-not $Commit) {
+    $source = Resolve-UpstreamSource $Tag
     $Commit = $source.commit
     $Tag = $source.tag
-    $TagObject = $source.tagObject
+    $TagObject = $source.tag_object
 }
 if (([bool]$Tag) -ne ([bool]$TagObject)) { throw 'A release requires both its tag and annotated tag object.' }
 
 if (-not (Test-Path -LiteralPath "$Destination/.git")) {
     Invoke-Checked git @('init', '--quiet', '--object-format=sha1', $Destination)
-    Invoke-Checked git @('-C', $Destination, 'remote', 'add', 'origin', $source.repository)
+    Invoke-Checked git @('-C', $Destination, 'remote', 'add', 'origin', $repository)
 }
 $origin = & git -C $Destination remote get-url origin
-if ($LASTEXITCODE -ne 0 -or $origin -cne $source.repository) { throw 'Unexpected FreeRDP Git origin.' }
+if ($LASTEXITCODE -ne 0 -or $origin -cne $repository) { throw 'Unexpected FreeRDP Git origin.' }
 # Keep patched source paths in the exact form recorded by upstream Git.
 Invoke-Checked git @('-C', $Destination, 'config', '--local', 'core.autocrlf', 'false')
 Invoke-Checked git @('-C', $Destination, 'config', '--local', 'core.eol', 'lf')

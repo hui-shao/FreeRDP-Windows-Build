@@ -8,7 +8,6 @@ param(
 $paths = Get-BuildPaths $Mode $OutputRoot
 $context = Read-Json "$($paths.ModeRoot)/build-context.json"
 $lock = Read-Json "$RepositoryRoot/config/versions.json"
-$historical = $lock.freerdp.historicalArtifacts[[string]$context.freerdp.tag]
 Assert-CleanSource $paths.Source $context.freerdp.commit $context.sourceTree
 $toolchain = Initialize-Msvc
 if ($toolchain.msvc -ne $context.toolchain.msvc -or $toolchain.windowsSdk -ne $context.toolchain.windowsSdk) {
@@ -24,7 +23,7 @@ $clientFolder = Join-Path $paths.Stage 'bin'
 $clients = @('sdl-freerdp.exe')
 if (Test-Path -LiteralPath "$($paths.Source)/client/Windows/cli/CMakeLists.txt") { $clients += 'wfreerdp.exe' }
 $roots = @($clients)
-if ($Mode -ne 'static' -and -not $historical) { $roots += 'freerdp-webview-aad-helper.exe' }
+if ($Mode -ne 'static') { $roots += 'freerdp-webview-aad-helper.exe' }
 foreach ($file in $roots) {
     Copy-Item -LiteralPath (Join-Path $clientFolder $file) -Destination $paths.Package
 }

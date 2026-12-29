@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载发行版](../../releases) · [构建记录](../../actions)
 
-使用原生 Windows x64 Runner、MSVC、Windows SDK、CMake、Ninja 和固定版本的 vcpkg 构建 [FreeRDP 官方源码](https://github.com/FreeRDP/FreeRDP)。默认上游为签名已验证的 3.34.1 标签。发行报告记录完整源码提交、构建配置和验收结果。
+使用原生 Windows x64 Runner、MSVC、Windows SDK、CMake、Ninja 和固定版本的 vcpkg 构建 FreeRDP 官方源码。默认选择上游最新正式版并验证标签签名。发行报告记录完整源码提交、构建配置和验收结果。 [FreeRDP 上游发行版](https://github.com/FreeRDP/FreeRDP/releases/latest)
 
 ## 三种构建模式
 
@@ -58,8 +58,8 @@
 传统客户端可用 `wfreerdp.exe` 执行相同命令。请沿用客户端的常规证书校验。
 
 ```powershell
-Get-FileHash .\freerdp-3.34.1-windows-x64-static.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static.zip'
+Get-FileHash .\freerdp-*-windows-x64-static.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-.*-windows-x64-static\.zip$'
 ```
 
 若报告记录了 Artifact Attestation，可用支持 GitHub 来源证明的 Sigstore 验证工具核对预期仓库和工作流身份。私有仓库须由支持该功能的 GitHub Enterprise Cloud 计划提供。其他私有仓库仍有 SHA256、上游提交、CI 构建记录和运行日志。来源证明记录产物的构建过程，与 Windows EXE 的代码签名用途不同。 [GitHub 来源证明说明](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
@@ -68,9 +68,8 @@ Select-String -Path .\SHA256SUMS.txt -Pattern 'freerdp-3.34.1-windows-x64-static
 
 ## 维护
 
-- 在 **Build FreeRDP for Windows** 中选择模式、正式版本、官方 `master` 或提交。当前构建配置的基线为 3.34.1。手动触发默认只生成 Actions 产物。稳定发行需要两个稳定模式通过验证。
-- 构建官方 3.31.1 时，填写 `3.31.1`，选择 `stable` 并关闭 `publish`，再从 Actions 运行页下载 `client-static` 和 `client-portable`。此配置使用 WinMM 音频、FFmpeg 和 OpenH264，Portable 使用进程内 WebView。报告记录旧版 RDPDR 重连测试失败。该标签的 Media Foundation 解码器存在编译错误，编码器尚未实现。 [上游编译修复](https://github.com/FreeRDP/FreeRDP/pull/13389) · [编码器状态修复](https://github.com/FreeRDP/FreeRDP/commit/c3f45e48181dcf7658faef7abfba99442b0cae5b)
-- `main` 上的构建变更会触发验证和缺失发行的发布。PR 以只读权限验证。定时任务检查上游 Latest，同一配置对已尝试版本不会持续重编，失败可以手动重跑。
+- **Build FreeRDP for Windows** 的源码字段留空时使用最新正式版。也可手动选择正式标签、官方 `master` 或该分支上的提交。所有源码使用当前功能验收标准。手动触发默认只生成 Actions 产物，稳定发行需要两个稳定模式通过验证。
+- `main` 上的构建变更会触发验证和缺失发行的发布。PR 以只读权限验证。定时任务构建尚未发布的渠道，同一上游标签与构建提交在尝试记录有效期内最多运行两次。也可在构建工作流中指定源码手动重试。
 - 依赖更新通过 PR 审核。更新 `config/versions.json`、`vcpkg.json` 和相关 triplet 后，检查构建配置、对应源码、许可证和静态重新链接。已有 Release 会保留。
 - Windows Runner 镜像更新后，Runner 系列、工具版本和 triplet 一致时可恢复 vcpkg 缓存。Experimental 也可恢复 Portable 缓存。vcpkg 会逐包核验 ABI。缓存按 GitHub 规则在连续七天未访问后自然过期，冷编译按依赖锁定版本构建。
 - 本地需 Visual Studio C++ 工具、PowerShell 7、Git、Python 3.11+、CMake 3.26+ 和 Ninja。FFmpeg port 要求输出目录路径不含空格。
@@ -82,6 +81,6 @@ pwsh -File scripts/package.ps1 -Mode static
 
 Windows CI 构建上游编解码、显示、剪贴板、WinPR 工具和客户端测试程序。WinPR 独立的 `TestPath` 测试在 Windows DLL 构建中无法链接已弃用的 `PathCchFindExtensionA`，未列入验收测试。vcpkg port 的未用变量提示保留在依赖日志中。FreeRDP 配置日志保留可选 Cairo、systemd、V4L 探测和 GNU 编译器选项探测的结果。
 
-Experimental 在 GitHub 托管的 Windows Runner 上使用 FreeRDP 的软件解码配置运行测试。原生探针核验 FFmpeg 硬件接口已编译，HEVC 4:2:0 和 4:4:4 的像素比对测试必须通过。HEVC 编码往返测试有独立报告。3.35.0 的 Media Foundation 后端会将 HEVC 编码请求交给 H.264 编码器，导致 HEVC 码流检查失败。 [FreeRDP 3.35.0 的 Media Foundation 源码](https://github.com/FreeRDP/FreeRDP/blob/3.35.0/libfreerdp/codec/h264_mf.c#L2021-L2036)
+Experimental 在 GitHub 托管的 Windows Runner 上使用 FreeRDP 的软件解码配置运行测试。原生探针核验 FFmpeg HEVC 解码器初始化和硬件接口，HEVC 4:2:0 与 4:4:4 的像素比对必须执行并通过。上游提供 HEVC 编码往返测试时，构建报告和 `ctest-hevc-encoder.xml` 会记录结果。编码用例执行完毕后若报告失败，结果作为客户端发行的诊断信息保留。CTest 执行异常和客户端测试失败会阻止发布。
 
 构建日志位于 `out/<mode>/logs/`，产物位于 `out/<mode>/dist/`。满足条件的私有 Enterprise Cloud 仓库可设置 Actions 变量 `ENABLE_PRIVATE_ATTESTATIONS=true`。
